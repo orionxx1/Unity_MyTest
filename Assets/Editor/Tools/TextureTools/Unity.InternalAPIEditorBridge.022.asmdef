@@ -1,0 +1,5 @@
+{
+    "name": "Unity.InternalAPIEditorBridge.022",
+    "rootNamespace": "TextureTools",
+    "includePlatforms": ["Editor"]
+}

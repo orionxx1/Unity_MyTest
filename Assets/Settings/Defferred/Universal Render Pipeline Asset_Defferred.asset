@@ -1,0 +1,335 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-8858588038115063553
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c4e9a1b2d8f40c3a5e67f8910ab23cd, type: 3}
+  m_Name: BurshFilter
+  m_EditorClassIdentifier: 
+  m_Active: 0
+  m_Material: {fileID: 2100000, guid: d5ad3943dc237064ba9646312577eff8, type: 2}
+  m_RenderPassEvent: 600
+--- !u!114 &-7475364430374024501
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32115f9b1c1fe5c46bdbe56c92615b5a, type: 3}
+  m_Name: HizRenderFeature
+  m_EditorClassIdentifier: 
+  m_Active: 0
+  m_Settings:
+    enableHiz: 1
+    renderPassEvent: 500
+    hizShader: {fileID: 7200000, guid: 93cd55eaddc219548b139331fe51e033, type: 3}
+--- !u!114 &-6076819650383417031
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab91559943caae44e9713ad44ae8c561, type: 3}
+  m_Name: ScreenBlurRendererFeature
+  m_EditorClassIdentifier: 
+  m_Active: 0
+  settings:
+    isEnabled: 1
+    injectionPoint: 500
+    runInSceneView: 0
+    runOnOverlayCamera: 0
+    downsample: 4
+    shader: {fileID: 4800000, guid: 3b60fb9159516b7408915d1bc8f8da86, type: 3}
+    kernelSize: 1
+    level: 8
+    distance: 0.256
+    intensity: 0.916
+    mode: 1
+    focusDistance: 10
+    focusRange: 2
+    focusFalloff: 8
+    bokehRadius: 4
+    blurNear: 1
+    blurFar: 1
+    debugMaskView: 0
+    rotationAngle: 0
+    smoothstepL: 0
+    smoothstepH: 1
+--- !u!114 &-4162743068905367660
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40a09f87c9ff56e4e969f05e85aad301, type: 3}
+  m_Name: RFDefault
+  m_EditorClassIdentifier: 
+  m_Active: 0
+  Material: {fileID: 2100000, guid: eb51e20c11a644c4cb4326ced74de422, type: 2}
+  m_RenderPassEvent: 500
+--- !u!114 &-1554884236006614912
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ae37ed725ffca7419844b1118d6f655, type: 3}
+  m_Name: SampDepthNormalRendererFeature
+  m_EditorClassIdentifier: 
+  m_Active: 0
+  settings:
+    isEnabled: 1
+    passID: 0
+    injectionPoint: 500
+    shader: {fileID: 4800000, guid: 59ae32482f555614799e737165ef10e8, type: 3}
+--- !u!114 &-662979876244287511
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b1059dae8c67154fae2bf05c274edcf, type: 3}
+  m_Name: HBAORendererFeature
+  m_EditorClassIdentifier: 
+  m_Active: 0
+  m_HBAOShader: {fileID: 4800000, guid: bfb62cee87627d64f9bdd634105f85c4, type: 3}
+  PassEvent: 500
+--- !u!114 &-386641054537370076
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed95b00ff0621e1489d1b1e67688b993, type: 3}
+  m_Name: ShallowWaterFeature
+  m_EditorClassIdentifier: 
+  m_Active: 0
+  settings:
+    renderPassEvent: 450
+    RenderDepthShader: {fileID: 4800000, guid: eb7e76a4c3c33d3479abc940a936f833, type: 3}
+    ShallowWaterComputeShader: {fileID: 7200000, guid: b04aea0c1d8994e41840c61de69be6f1,
+      type: 3}
+    NormalEnable: 1
+    HightEnable: 0
+    HeightMapSize: 128
+    Damping: 0.98
+    TravelSpeed: 0.0002
+    ShallowWaterMaxDepth: 1
+    UseCircleShape: 1
+    CircleRadius: 0.72
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de640fe3d0db1804a85f9fc8f5cadab6, type: 3}
+  m_Name: Universal Render Pipeline Asset_Defferred
+  m_EditorClassIdentifier: 
+  debugShaders:
+    debugReplacementPS: {fileID: 4800000, guid: cf852408f2e174538bcd9b7fda1c5ae7,
+      type: 3}
+    hdrDebugViewPS: {fileID: 4800000, guid: 573620ae32aec764abd4d728906d2587, type: 3}
+  m_RendererFeatures:
+  - {fileID: -1554884236006614912}
+  - {fileID: -6076819650383417031}
+  - {fileID: -386641054537370076}
+  - {fileID: -7475364430374024501}
+  - {fileID: 7421024776433932836}
+  - {fileID: 2594248920013943132}
+  - {fileID: -662979876244287511}
+  - {fileID: 6030429022354170264}
+  - {fileID: -8858588038115063553}
+  - {fileID: -4162743068905367660}
+  m_RendererFeatureMap: 8098f88506f16bea3971c86eb9ccaaab24b6b7680260a2facb4af720a82b4298249ab744b7c6fc665c315fd8a59f0024e90f3aaf509fccf69861a0c83e63b053ff88a0381df90f859417ade63bf73ac6
+  m_UseNativeRenderPass: 0
+  postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
+  xrSystemData: {fileID: 11400000, guid: 60e1133243b97e347b653163a8c01b64, type: 2}
+  shaders:
+    blitPS: {fileID: 4800000, guid: c17132b1f77d20942aa75f8429c0f8bc, type: 3}
+    copyDepthPS: {fileID: 4800000, guid: d6dae50ee9e1bfa4db75f19f99355220, type: 3}
+    screenSpaceShadowPS: {fileID: 0}
+    samplingPS: {fileID: 4800000, guid: 04c410c9937594faa893a11dceb85f7e, type: 3}
+    stencilDeferredPS: {fileID: 4800000, guid: e9155b26e1bc55942a41e518703fe304, type: 3}
+    fallbackErrorPS: {fileID: 4800000, guid: e6e9a19c3678ded42a3bc431ebef7dbd, type: 3}
+    fallbackLoadingPS: {fileID: 4800000, guid: 7f888aff2ac86494babad1c2c5daeee2, type: 3}
+    materialErrorPS: {fileID: 4800000, guid: 5fd9a8feb75a4b5894c241777f519d4e, type: 3}
+    coreBlitPS: {fileID: 4800000, guid: 93446b5c5339d4f00b85c159e1159b7c, type: 3}
+    coreBlitColorAndDepthPS: {fileID: 4800000, guid: d104b2fc1ca6445babb8e90b0758136b,
+      type: 3}
+    blitHDROverlay: {fileID: 4800000, guid: a89bee29cffa951418fc1e2da94d1959, type: 3}
+    cameraMotionVector: {fileID: 4800000, guid: c56b7e0d4c7cb484e959caeeedae9bbf,
+      type: 3}
+    objectMotionVector: {fileID: 4800000, guid: 7b3ede40266cd49a395def176e1bc486,
+      type: 3}
+    dataDrivenLensFlare: {fileID: 4800000, guid: 6cda457ac28612740adb23da5d39ea92,
+      type: 3}
+    terrainDetailLitPS: {fileID: 4800000, guid: f6783ab646d374f94b199774402a5144,
+      type: 3}
+    terrainDetailGrassPS: {fileID: 4800000, guid: e507fdfead5ca47e8b9a768b51c291a1,
+      type: 3}
+    terrainDetailGrassBillboardPS: {fileID: 4800000, guid: 29868e73b638e48ca99a19ea58c48d90,
+      type: 3}
+  m_AssetVersion: 2
+  m_OpaqueLayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_TransparentLayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_DefaultStencilState:
+    overrideStencilState: 0
+    stencilReference: 0
+    stencilCompareFunction: 8
+    passOperation: 2
+    failOperation: 0
+    zFailOperation: 0
+  m_ShadowTransparentReceive: 1
+  m_RenderingMode: 1
+  m_DepthPrimingMode: 0
+  m_CopyDepthMode: 2
+  m_AccurateGbufferNormals: 0
+  m_IntermediateTextureMode: 1
+--- !u!114 &1267102506007802600
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0190c4d4fc35c4646b0c86aec7c7f245, type: 3}
+  m_Name: HBAORendererFeature
+  m_EditorClassIdentifier: 
+  m_Active: 1
+  mSettings:
+    Intensity: 0.5
+    Radius: 0.5
+    MaxRadiusPixels: 32
+    AngleBias: 0.1
+  mShader: {fileID: 4800000, guid: 7fc3b3468509c154a80bd7768ae09d51, type: 3}
+  mMaterial: {fileID: 0}
+--- !u!114 &2594248920013943132
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2e503a8c46ee10489ea4dd63212c0b5, type: 3}
+  m_Name: PerObjectShadowFeature
+  m_EditorClassIdentifier: 
+  m_Active: 0
+  m_Shader: {fileID: 4800000, guid: 59a7ff21085d6404d8ccfaceff4d8c4e, type: 3}
+  m_Settings:
+    MaxObjectsCount: 32
+    farPlaneScale: 10
+    shadowMapResolution: 512
+    collectMode: 0
+    tag: PerObjectShadow
+    excludeLayerMask:
+      serializedVersion: 2
+      m_Bits: 0
+    FrustumCulling: 1
+    updateMode: 1
+    ObjectsListUpdateInterval: 10
+    ShadowMatrixUpdateInterval: 2
+    biasSource: 0
+    customRasterizerDepthBias: 1
+    customRasterizerSlopeBias: 2.5
+    customShaderDepthBias: 0.05
+    customShaderNormalBias: 0.4
+    ObjectsScreenSpaceShadows: 1
+    softShadowQuality: 0
+--- !u!114 &6030429022354170264
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab91559943caae44e9713ad44ae8c561, type: 3}
+  m_Name: ScreenBlurRendererFeature
+  m_EditorClassIdentifier: 
+  m_Active: 0
+  settings:
+    isEnabled: 1
+    injectionPoint: 500
+    runInSceneView: 0
+    runOnOverlayCamera: 0
+    downsample: 1
+    shader: {fileID: 4800000, guid: 3b60fb9159516b7408915d1bc8f8da86, type: 3}
+    kernelSize: 0
+    level: 8
+    distance: 0.01
+    intensity: 1
+    mode: 0
+    focusDistance: 10
+    focusRange: 2
+    focusFalloff: 8
+    bokehRadius: 4
+    blurNear: 1
+    blurFar: 1
+    debugMaskView: 0
+    rotationAngle: 0
+    smoothstepL: 0
+    smoothstepH: 1
+--- !u!114 &7421024776433932836
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0179aa8d40666ae469538dad2cb4bf9e, type: 3}
+  m_Name: SSPRRendererFeature
+  m_EditorClassIdentifier: 
+  m_Active: 0
+  Settings:
+    ShouldRenderSSPR: 1
+    cs: {fileID: 7200000, guid: 92466a22aa8cc6643a5d50a5b902e042, type: 3}
+    HorizontalReflectionPlaneHeightWS: 0.1
+    FadeOutScreenBorderWidthVerticle: 0.096
+    FadeOutScreenBorderWidthHorizontal: 0.097
+    ScreenLRStretchIntensity: 0.78
+    ScreenLRStretchThreshold: 0.857
+    TintColor: {r: 1, g: 1, b: 1, a: 1}
+    RT_height: 512
+    UseHDR: 1
+    ApplyFillHoleFix: 1
+    DefaultIsNonMobilePath: 1
+    EnablePerPlatformAutoSafeGuard: 1

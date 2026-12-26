@@ -1,0 +1,190 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: WaterVolume_01
+  m_Shader: {fileID: 4800000, guid: ed63cc3d79988314a90916c9b02b376b, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _DEBUGMODE_NODEBUG
+  - _ENABLEWAVE
+  m_InvalidKeywords:
+  - _CAUSTICS
+  - _INTERACTIVE_DISPLACEMENT
+  - _PLANAR_REFLECTION_ON
+  - _WAVE_ON
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _CausticsTex:
+        m_Texture: {fileID: 2800000, guid: afed364c7552e0c47814545534a10256, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Foam:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FoamDisolveNoiseTex:
+        m_Texture: {fileID: 2800000, guid: 01736789172afea4985547e99be1839e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FoamDistortNoiseTex:
+        m_Texture: {fileID: 2800000, guid: 316683ce78b40c149ae68925cefa6b50, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FoamGradient:
+        m_Texture: {fileID: 2800000, guid: b47028af18277d64191616b0faca80ef, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FoamGradientTex:
+        m_Texture: {fileID: 2800000, guid: 6c9b39f5435578048839f563c49d1f81, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FoamMap:
+        m_Texture: {fileID: 2800000, guid: 58573437947e6774c8662035b2c7e4b7, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FoamNoiseTex:
+        m_Texture: {fileID: 2800000, guid: 718d65e0550ca514ab22c3af347458ae, type: 3}
+        m_Scale: {x: 0.74, y: 1.18}
+        m_Offset: {x: 0, y: 0}
+    - _FoamNoiseTex1:
+        m_Texture: {fileID: 2800000, guid: 64f204534a84467418eeaa3a026839da, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FoamRamp:
+        m_Texture: {fileID: 2800000, guid: b94a07672debb6c4687f0bd681f914f6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap:
+        m_Texture: {fileID: 2800000, guid: f0c1e16dba4d64a4b90ad2728ee98eb4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalNoiseMap:
+        m_Texture: {fileID: 2800000, guid: 718d65e0550ca514ab22c3af347458ae, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReflectionCubemap:
+        m_Texture: {fileID: 8900000, guid: 87e416d0dcb0c524eae82d5844e2cfa8, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WaterFallMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BumpScale: 0.015
+    - _CameraOffset: 500
+    - _Caustics: 1
+    - _CausticsFlowSpeed: 2
+    - _CausticsIntensity: 1
+    - _CausticsScale: 0.5
+    - _CausticsSoftDepth: 1
+    - _CausticsSoftShallow: 0
+    - _CausticsThresholdDepth: 3
+    - _CausticsThresholdShallow: 0
+    - _DebugMode: 0
+    - _DisplacementIntensity: 0.2
+    - _EdgeAlphaDistance: 0
+    - _EdgeAlphaIntensity: 1
+    - _EdgeFoamWidth: 0
+    - _EdgeWidth: 0.6
+    - _EnableWave: 1
+    - _FlowSpeed: 0.25
+    - _Foam: 0
+    - _FoamColorIntensity: 1.05
+    - _FoamDissolve: 0.7
+    - _FoamDistortion: 0.1
+    - _FoamFlowSpeed: -0.5
+    - _FoamGradientTexScale: 1.12
+    - _FoamIntensity: 1
+    - _FoamRange: 0.55
+    - _FoamRangeSmooth: 0.52
+    - _FoamScale: 2
+    - _FoamShoreWidth: 0.165
+    - _FoamSoft: 0.5
+    - _FoamWaveSpeed: 0.3
+    - _FoamWavelength: 6.04
+    - _FomaIntensity: 1
+    - _FresnelPower: 0.09
+    - _InteractiveDisplacement: 1
+    - _InteractiveFoam: 0.5
+    - _MaxDepth: 7
+    - _MaxSpecularIntensity: 20
+    - _NormalMapDistort: 1.59
+    - _NormalMapScale: -0.12
+    - _NormalNoiseMapScale: 0.2
+    - _PLANAR_REFLECTION_ON: 1
+    - _RRCEIVE_SHADOW: 1
+    - _ReflectionBlur: 0.349
+    - _ReflectionDistortion: 1
+    - _ReflectionIntensity: 0.25
+    - _RefractionDistortion: 3.6
+    - _SSSBaseIntensity: 0.149
+    - _SSSDistort: 2.78
+    - _SSSIntensity: 2
+    - _SSSPower: 2.21
+    - _SSSRange: 1
+    - _SSSScale: 1
+    - _ShadowStrength: 0.3
+    - _ShoreReflectionDistortion: 0.237
+    - _ShoreReflectionIntensity: 0
+    - _SideMaxDepth: 17.6
+    - _Smoothness: 1
+    - _SpecularIntensity: 0.1
+    - _SpecularPerturbation: 2
+    - _SplitWidth: 9.8
+    - _SplitWidthSmooth: 0.6
+    - _VerticalSmooth: 0.001
+    - _VerticalThreshold: 1
+    - _VolumeEdgeIntensity: 1
+    - _VolumeEdgeWidth: 0.006
+    - _WaterFall: 0
+    - _WaterFallDistort: 0.03
+    - _WaterFallFill: 1
+    - _WaterFallIntensity: 1
+    - _WaterFallMapFlowSpeed: 2
+    - _WaveFoamHeigth: 1
+    - _WaveStrength: 0.5
+    - _cull: 2
+    - _dstAlphaBlend: 0
+    - _dstBlend: 0
+    - _isSplitdir: 0
+    - _srcAlphaBlend: 1
+    - _srcBlend: 1
+    - _zTest: 4
+    - _zWrite: 0
+    m_Colors:
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _DepthColor: {r: 0.64705884, g: 0.91664684, b: 0.972549, a: 1}
+    - _DisolveNoiseTexScale_DisolveAmount: {r: 0.36, g: 0.36, b: 2.5, a: 0}
+    - _DistortNoiseTexScale_Strength: {r: 1.5, g: 1.5, b: 0.2, a: 0}
+    - _FakeLightDir: {r: -0.55, g: 0.6607435, b: 0.5559901, a: 1}
+    - _FlowDir: {r: 1, g: 0, b: 0, a: 0}
+    - _FlowDirection: {r: -1, g: -0.2, b: 1, a: 1}
+    - _FoamColor: {r: 0.66352195, g: 1, b: 0.9953907, a: 1}
+    - _FoamDistortNoiseTexScale: {r: 0.1, g: 0.5, b: 0, a: 0}
+    - _FoamFlowDir: {r: 1, g: 1, b: 0, a: 0}
+    - _FoamNoiseTexScale: {r: 0.1, g: 0.5, b: 0, a: 0}
+    - _FoamNoiseTexScale1: {r: 0.1, g: 0.05, b: 0, a: 0}
+    - _FoamTexScale: {r: 1, g: 0.5, b: 0, a: 0}
+    - _ShallowColor: {r: 1, g: 1, b: 1, a: 0}
+    - _SplitDir: {r: 0, g: 0, b: 1, a: 0}
+    - _VolumeEdgeColor: {r: 0.78930813, g: 1, b: 0.9864649, a: 1}
+    - _WaterFallColor: {r: 1, g: 1, b: 1, a: 1}
+    - _WaterFallMapFlowDir: {r: 1, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []

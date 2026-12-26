@@ -1,0 +1,546 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using Unity.Mathematics;
+using UnityEngine.Experimental.Rendering;
+
+namespace UnityEngine.Rendering.Universal
+{
+    // TODO: xmldoc
+    public interface IPostProcessComponent
+    {
+        bool IsActive();
+        bool IsTileCompatible();
+    }
+}
+
+namespace UnityEngine.Rendering.Universal.Internal
+{
+    public class PostProcessPassTest : ScriptableRenderPass
+    {
+        RenderTextureDescriptor m_Descriptor;
+        RenderTargetIdentifier m_Source;
+        RenderTargetHandle m_Destination;
+
+        const string k_RenderPostProcessingTag = "Render PostProcessing Effects";
+        const string k_RenderFinalPostProcessingTag = "Render Final PostProcessing Pass";
+        private static readonly ProfilingSampler m_ProfilingRenderPostProcessing = new ProfilingSampler(k_RenderPostProcessingTag);
+        private static readonly ProfilingSampler m_ProfilingRenderFinalPostProcessing = new ProfilingSampler(k_RenderFinalPostProcessingTag);
+
+        MaterialLibrary m_Materials;
+
+        // Builtin effects settings
+        DepthOfField m_DepthOfField;
+        MotionBlur m_MotionBlur;
+        PaniniProjection m_PaniniProjection;
+        Bloom m_Bloom;
+        private AmbientOcclusion m_AmbientOcclusion;
+
+        // If there's a final post process pass after this pass.
+        // If yes, Film Grain and Dithering are setup in the final pass, otherwise they are setup in this pass.
+        bool m_HasFinalPass;
+
+        // Some Android devices do not support sRGB backbuffer
+        // We need to do the conversion manually on those
+        bool m_EnableSRGBConversionIfNeeded;
+
+        // Option to use procedural draw instead of cmd.blit
+        bool m_UseDrawProcedural;
+
+        // Use Fast conversions between SRGB and Linear
+        bool m_UseFastSRGBLinearConversion;
+
+        // Blit to screen or color frontbuffer at the end
+        bool m_ResolveToScreen;
+
+        // Renderer is using swapbuffer system
+        bool m_UseSwapBuffer;
+
+        Material m_BlitMaterial;
+
+        RenderTextureDescriptor GetCompatibleDescriptor()
+            => GetCompatibleDescriptor(m_Descriptor.width, m_Descriptor.height, m_Descriptor.graphicsFormat);
+
+        RenderTextureDescriptor GetCompatibleDescriptor(int width, int height, GraphicsFormat format, int depthBufferBits = 0)
+        {
+            var desc = m_Descriptor;
+            desc.depthBufferBits = depthBufferBits;
+            desc.msaaSamples = 1;
+            desc.width = width;
+            desc.height = height;
+            desc.graphicsFormat = format;
+            return desc;
+        }
+
+        void Render(CommandBuffer cmd, ref RenderingData renderingData)
+        {
+            ref CameraData cameraData = ref renderingData.cameraData;
+            ref ScriptableRenderer renderer = ref cameraData.renderer;
+            bool taaEnable = IsTaaEnable() && !cameraData.isSceneViewCamera;
+            //Check amount of swaps we have to do
+            //We blit back and forth without msaa untill the last blit.
+            //...
+
+            // Don't use these directly unless you have a good reason to, use GetSource() and
+            // GetDestination() instead
+            RenderTargetIdentifier source = m_UseSwapBuffer ? renderer.cameraColorTarget : m_Source;
+            RenderTargetIdentifier destination = m_UseSwapBuffer ? renderer.GetCameraColorFrontBuffer(cmd) : -1;
+
+            RenderTargetIdentifier GetSource() => source;
+
+            RenderTargetIdentifier GetDestination()
+            {
+                if (m_UseSwapBuffer)
+                    return destination;
+                else
+                {
+                    if (destination == -1)
+                    {
+                        //...
+                    }
+                    else if (destination == m_Source && m_Descriptor.msaaSamples > 1)
+                    {
+                        // Avoid using m_Source.id as new destination, it may come with a depth buffer that we don't want, may have MSAA that we don't want etc
+                        //...
+                    }
+                    return destination;
+                }
+            }
+
+            // Setup projection matrix for cmd.DrawMesh()
+            //...
+
+            // Optional NaN killer before post-processing kicks in
+            // stopNaN may be null on Adreno 3xx. It doesn't support full shader level 3.5, but SystemInfo.graphicsShaderLevel is 35.
+            //...
+
+            // Anti-aliasing
+            //...
+
+            // Bloom goes first
+            //...
+
+
+            // Depth of Field
+            // Adreno 3xx SystemInfo.graphicsShaderLevel is 35, but instancing support is disabled due to buggy drivers.
+            // DOF shader uses #pragma target 3.5 which adds requirement for instancing support, thus marking the shader unsupported on those devices.
+            //...
+
+            // Motion blur
+            //...
+
+            //TAA
+            //...
+
+
+            // AutoExposure
+            //...
+
+            // Panini projection is done as a fullscreen pass after all depth-based effects are done
+            // and before bloom kicks in
+            //...
+
+            // Lens Flare
+            //...
+
+            // Combined post-processing stack
+            using (new ProfilingScope(cmd, ProfilingSampler.Get(URPProfileId.UberPostProcess)))
+            {
+                // Reset uber keywords
+                m_Materials.uber.shaderKeywords = null;
+
+                // AmbientOcclusion   
+                if (m_AmbientOcclusion.IsActive())
+                {
+                    using (new ProfilingScope(cmd, ProfilingSampler.Get(URPProfileId.AmbientOcclusion)))
+                    {
+                        // m_Materials.uber.DisableKeyword(ShaderKeywordStrings.HBAO);
+                        SetupAmbientOcclusion(cmd, GetSource(), cameraData, m_Materials.uber, taaEnable);
+                    }
+                    if (m_AmbientOcclusion.UsePreviousAO.value)
+                    {
+                        Shader.SetGlobalFloat("_UsePreviousAO", 1);
+                    }
+                    else
+                    {
+                        Shader.SetGlobalFloat("_UsePreviousAO", 0);
+                    }
+                }
+                else
+                {
+                    cmd.SetGlobalTexture(ShaderConstants._AOTex, Texture2D.whiteTexture);
+                    Shader.SetGlobalFloat("_UsePreviousAO", 0);
+                }
+            }
+        }
+
+
+        public static bool IsTaaEnable()
+        {
+#if UNITY_EDITOR
+            if (UnityEditor.SceneManagement.PrefabStageUtility.GetCurrentPrefabStage() != null /*&& !isPreviewCamera*/)
+            {
+                return false;
+            }
+#endif
+            bool taaEnable = false;
+            switch (UniversalRenderPipeline.asset.PipelineRenderSettingData.TaaKey)
+            {
+                case PipelineRenderSettingData.EffectSetting.UseEnvironmentSetting:
+                    taaEnable = UniversalRenderPipeline.asset.environmentData.TAAEnable;
+                    break;
+                case PipelineRenderSettingData.EffectSetting.ForceOn:
+                    taaEnable = true;
+                    break;
+            }
+
+            return taaEnable;
+        }
+
+
+
+        #region Ambient Occlusion
+
+        private Texture2D AO_NoiseTex;
+        private Texture2D AO_DefaultTex;
+
+        void SetupAmbientOcclusion(CommandBuffer cmd, RenderTargetIdentifier source, CameraData cameraData, Material uberMaterial, bool taaEnabled)
+        {
+            Camera camera = cameraData.camera;
+            UniversalAdditionalCameraData additionalCameraData = cameraData.additionalCameraData;
+            // CheckAOTexture();
+
+            if (AO_NoiseTex == null)
+            {
+                CreateAoNoiseTexture();
+            }
+
+            if (AO_DefaultTex == null)
+            {
+                AO_DefaultTex = new Texture2D(1, 1);
+                AO_DefaultTex.SetPixel(0, 0, new Color(0, 0, 0, 1));
+                AO_DefaultTex.Apply();
+            }
+
+            //var tanHalfFovY = Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            //var tanHalfFovX = tanHalfFovY * ((float)camera.pixelWidth / camera.pixelHeight);
+
+            var tanHalfFovY = 0f;
+            var tanHalfFovX = 0f;
+            if (additionalCameraData != null && additionalCameraData.cameraAspectFixed && additionalCameraData.cameraAspectFixedDirection == CameraAspectFixedDirection.Horizontal)
+            {
+                tanHalfFovY = Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+                tanHalfFovX = tanHalfFovY * additionalCameraData.cameraAspectRatio;
+                tanHalfFovY = tanHalfFovX *((float)camera.pixelHeight / camera.pixelWidth);
+            }
+            else
+            {
+                tanHalfFovY = Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+                tanHalfFovX = tanHalfFovY * ((float)camera.pixelWidth / camera.pixelHeight);
+            }
+
+            //计算相机空间:x = (2* u - 1) * tanHalfFovX * depth  (2u - 1将坐标映射到-1,1)
+            m_Materials.AmbientOcclusionMaterial.SetVector(ShaderConstants._UV2View, new Vector4(2 * tanHalfFovX, 2 * tanHalfFovY, -tanHalfFovX, -tanHalfFovY));
+            m_Materials.AmbientOcclusionMaterial.SetVector(ShaderConstants._TexelSize, new Vector4(1f / m_Descriptor.width, 1f / m_Descriptor.height, m_Descriptor.width, m_Descriptor.height));
+
+            m_Materials.AmbientOcclusionMaterial.SetVector(ShaderConstants._Param, new Vector4(m_AmbientOcclusion.Intensity.value, m_AmbientOcclusion.Radius.value, m_AmbientOcclusion.Atten.value, m_AmbientOcclusion.Bias.value));
+            m_Materials.AmbientOcclusionMaterial.SetTexture(ShaderConstants._AO_NoiseTex, AO_NoiseTex);
+            //m_Materials.AmbientOcclusionMaterial.SetTexture(ShaderConstants._AO_NoiseTex, m_Data.textures.blueNoise16LTex[2]);
+            //HBAO
+
+            //var aoTextureSize = UniversalRenderPipeline.asset.PipelineRenderSettingData.AmbientOcclusionReset ? 
+            //    Mathf.Max(1f, UniversalRenderPipeline.asset.PipelineRenderSettingData.AOTextureSize.value): 
+            //    Mathf.Max(1f, m_AmbientOcclusion.AmbientOcclusionTextureSize.value);
+            var aoTextureSize = 0.0f;
+            switch (UniversalRenderPipeline.asset.PipelineRenderSettingData.AmbientOcclusionKey)
+            {
+                case PipelineRenderSettingData.EffectSetting.Off:
+                    aoTextureSize = 0.0f;
+                    break;
+                case PipelineRenderSettingData.EffectSetting.UseEnvironmentSetting:
+                    aoTextureSize = Mathf.Max(1f, m_AmbientOcclusion.AmbientOcclusionTextureSize.value);
+                    break;
+                case PipelineRenderSettingData.EffectSetting.ForceOn:
+                    aoTextureSize = Mathf.Max(1f, UniversalRenderPipeline.asset.PipelineRenderSettingData.AOTextureSize.value);
+                    break;
+            }
+
+            //aoTextureSize = aoTextureSize > 1 ? 2 : 1;
+
+            cmd.SetGlobalVector(ShaderConstants._AO_Params, new Vector4(aoTextureSize, m_AmbientOcclusion.AoDistance.value, aoTextureSize == 2  ? 0.5f : 1, 0));
+            cmd.SetGlobalMatrix("_Matrix_V", camera.worldToCameraMatrix);//GL.GetGPUProjectionMatrix(camera.projectionMatrix,true));
+
+
+            var aoTextureDes = new RenderTextureDescriptor((int)(m_Descriptor.width / aoTextureSize), (int)(m_Descriptor.height / aoTextureSize), RenderTextureFormat.R8);
+            const int size = 4;
+            aoTextureDes.width = ((int)(aoTextureDes.width / size)) * size;
+            aoTextureDes.height = ((int)(aoTextureDes.height / size)) * size;
+            int aoWidth = aoTextureDes.width;
+            int aoHeight = aoTextureDes.height;
+            aoTextureDes.useMipMap = false;
+            aoTextureDes.autoGenerateMips = false;
+            RTHandle currentAoRT = additionalCameraData.AllocHistoryFrameRT(CameraFrameHistoryType.AoRenderTexture, aoTextureDes, 2);
+            RTHandle previousAoRT = additionalCameraData.GetPreviousFrameRT((int)CameraFrameHistoryType.AoRenderTexture);
+
+            //启用AO stencil 剔除
+            if (m_AmbientOcclusion.AOStencilCheck.value)
+            {
+                m_Materials.AmbientOcclusionMaterial.EnableKeyword("_AO_MASK");
+            }
+            else
+            {
+                m_Materials.AmbientOcclusionMaterial.DisableKeyword("_AO_MASK");
+            }
+            //cmd.SetGlobalMatrix("_InvV", camera.cameraToWorldMatrix);
+            cmd.SetGlobalTexture("_PreviousAoRT", previousAoRT);
+            cmd.SetGlobalTexture("_DepthTexture", aoTextureSize > 1 ? "_CameraDepthTexture" : "_CameraDepthAttachment");
+
+            if (m_AmbientOcclusion.UseSplitAO.value)
+            {
+                aoTextureDes.width = aoTextureDes.width / 2;
+                aoTextureDes.height = aoTextureDes.height / 2;
+                cmd.GetTemporaryRT(ShaderConstants.SplitAoRTId, aoTextureDes);
+                aoTextureDes.colorFormat = RenderTextureFormat.Depth;
+                aoTextureDes.depthBufferBits = 32;
+                cmd.GetTemporaryRT(ShaderConstants.SplitAoDepthRTId, aoTextureDes);
+                aoTextureDes.colorFormat = RenderTextureFormat.R8;
+                aoTextureDes.depthBufferBits = 0;
+                aoTextureDes.width = aoTextureDes.width / 2;
+                aoTextureDes.height = aoTextureDes.height / 2;
+                cmd.GetTemporaryRT(ShaderConstants.LowResolutionAoRTID, aoTextureDes);
+                Vector4 scaleOffsetNoise;
+                Vector4 phsyicalScaleOffset;
+
+                int frameCountMod4 = Time.frameCount % 4;
+
+                scaleOffsetNoise = new Vector4(size, m_AoSplitList[frameCountMod4 * 4].x / (float)size, m_AoSplitList[frameCountMod4 * 4].y / (float)size, 0);
+                cmd.SetGlobalVector("_CurrentFrameScaleOffsetNoise", scaleOffsetNoise);
+                cmd.SetGlobalVector("_AoTexelSize", new Vector4(1f / (aoTextureDes.width), 1f / (aoTextureDes.height), aoTextureDes.width, aoTextureDes.height));
+                cmd.Blit(null, BlitDstDepthDiscardContent(cmd, ShaderConstants.SplitAoDepthRTId), m_Materials.AmbientOcclusionMaterial, 4);
+                cmd.SetGlobalTexture("_LRDTexture", ShaderConstants.SplitAoDepthRTId);
+
+                BlitDstDiscardContent(cmd, ShaderConstants.SplitAoRTId);
+                //cmd.ClearRenderTarget(false, true, Color.black);
+
+                for (global::System.Int32 a = 0; a < 4; a++)
+                {
+                    float i = m_AoSplitList[frameCountMod4 * 4 + a].x;
+                    float j = m_AoSplitList[frameCountMod4 * 4 + a].y;
+                    float halfSize = size / 2;
+                    scaleOffsetNoise = new Vector4(size, i / (float)size, j / (float)size, 0);
+                    phsyicalScaleOffset = new Vector4(halfSize, Mathf.Floor(i / 2) / (float)halfSize, Mathf.Floor(j / 2) / (float)halfSize, frameCountMod4);
+                    scaleOffsetNoise.w = InterleavedGradientNoise(new Vector2(i, size - j - 1), Time.frameCount >> 2);
+                    cmd.SetGlobalVector("_CurrentFrameScaleOffsetNoise", scaleOffsetNoise);
+                    cmd.SetGlobalVector("_CurrentFramePhsyicalScaleOffsetNoise", phsyicalScaleOffset);
+                    cmd.DrawMesh(RenderingUtils.fullscreenMesh, Matrix4x4.identity, m_Materials.AmbientOcclusionMaterial, 0, 1);
+                }
+
+
+                cmd.Blit(null, BlitDstDiscardContent(cmd, ShaderConstants.LowResolutionAoRTID), m_Materials.AmbientOcclusionMaterial, 3);
+                cmd.SetGlobalTexture("_ClampRT", ShaderConstants.LowResolutionAoRTID);
+                cmd.Blit(null, BlitDstDiscardContent(cmd, currentAoRT), m_Materials.AmbientOcclusionMaterial, 2);
+
+                //cmd.Blit(currentAoRT, previousAoRT);
+
+                cmd.ReleaseTemporaryRT(ShaderConstants.SplitAoRTId);
+                cmd.ReleaseTemporaryRT(ShaderConstants.SplitAoDepthRTId);
+                cmd.ReleaseTemporaryRT(ShaderConstants.LowResolutionAoRTID);
+            }
+            else
+            {
+                cmd.Blit(null, BlitDstDiscardContent(cmd, currentAoRT), m_Materials.AmbientOcclusionMaterial, 0);
+            }
+
+            return;
+        }
+
+        private Vector2[] m_AoSplitList = { new Vector2(0, 0),new Vector2(2, 0),new Vector2(0, 2),new Vector2(2, 2),
+                                         new Vector2(1, 1),new Vector2(3, 1),new Vector2(1, 3),new Vector2(3, 3),
+                                         new Vector2(0, 1),new Vector2(2, 1),new Vector2(0, 3),new Vector2(2, 3),
+                                         new Vector2(1, 0),new Vector2(3, 0),new Vector2(1, 2),new Vector2(3, 2)};
+        
+        float Frac(float f)
+        {
+            return f - Mathf.Floor(f);
+        }
+
+        float InterleavedGradientNoise(Vector2 pixCoord, int frameCount)
+        {
+            Vector3 magic = new Vector3(0.06711056f, 0.00583715f, 52.9829189f);
+            Vector2 frameMagicScale = new Vector2(2.083f, 4.867f);
+            pixCoord += frameCount * frameMagicScale;
+            return Frac(magic.z * Frac(Vector2.Dot(pixCoord, new Vector2(magic.x, magic.y))));
+        }
+        
+        private void CreateAoNoiseTexture()
+        {
+            int textureSize = 32;
+            int coreSize = 4;
+            AO_NoiseTex = new Texture2D(textureSize, textureSize,
+                SystemInfo.SupportsTextureFormat(TextureFormat.RHalf) ? TextureFormat.RHalf : TextureFormat.RGBAHalf, false,
+                true);
+            AO_NoiseTex.filterMode = FilterMode.Point;
+            AO_NoiseTex.wrapMode = TextureWrapMode.Repeat;
+
+            int total = coreSize * coreSize;
+            float[] pixels = new float[coreSize * coreSize];
+
+
+            int wrapCount = textureSize / coreSize;
+            int wrapTotal = wrapCount * wrapCount;
+            for (int i = 0; i < wrapTotal; i++)
+            {
+                int offsetX = (i % wrapCount) * coreSize;
+                int offsetY = (i / wrapCount) * coreSize;
+                float z = 0;
+                for (int x = 0; x < coreSize; x++)
+                {
+
+                    for (int y = 0; y < coreSize; y++)
+                    {
+                        float temp = z++ / total;
+                        float a = temp + Random.value / total;
+
+
+                        pixels[y * coreSize + x] = a;
+                    }
+                }
+
+                int count = total;
+                while (count > 0)
+                {
+                    count--;
+
+                    int index = (int)(Random.value * count);
+                    float value = pixels[index];
+                    pixels[index] = pixels[count];
+
+                    AO_NoiseTex.SetPixel(count % coreSize + offsetX, count / coreSize + offsetY, new Color(value, 0, 0));
+                }
+            }
+
+            AO_NoiseTex.Apply();
+        }
+
+        private BuiltinRenderTextureType BlitDstDiscardContent(CommandBuffer cmd, RenderTargetIdentifier rt)
+        {
+            // We set depth to DontCare because rt might be the source of PostProcessing used as a temporary target
+            // Source typically comes with a depth buffer and right now we don't have a way to only bind the color attachment of a RenderTargetIdentifier
+            cmd.SetRenderTarget(new RenderTargetIdentifier(rt, 0, CubemapFace.Unknown, -1),
+                RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store,
+                RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);
+            return BuiltinRenderTextureType.CurrentActive;
+        }
+
+        private BuiltinRenderTextureType BlitDstDepthDiscardContent(CommandBuffer cmd, RenderTargetIdentifier rt)
+        {
+            // We set depth to DontCare because rt might be the source of PostProcessing used as a temporary target
+            // Source typically comes with a depth buffer and right now we don't have a way to only bind the color attachment of a RenderTargetIdentifier
+            cmd.SetRenderTarget(new RenderTargetIdentifier(rt, 0, CubemapFace.Unknown, -1),
+                RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare,
+                RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store);
+            return BuiltinRenderTextureType.CurrentActive;
+        }
+
+
+        #endregion
+
+
+        #region Internal utilities
+
+        class MaterialLibrary
+        {
+            public readonly Material stopNaN;
+            public readonly Material subpixelMorphologicalAntialiasing;
+            public readonly Material gaussianDepthOfField;
+            public readonly Material bokehDepthOfField;
+            public readonly Material cameraMotionBlur;
+            public readonly Material paniniProjection;
+            public readonly Material bloom;
+            public readonly Material scalingSetup;
+            public readonly Material easu;
+            public readonly Material uber;
+            public readonly Material finalPass;
+            public readonly Material lensFlareDataDriven;
+
+            public readonly Material TAAMaterial;
+            public readonly Material BlurMaterial;
+            public readonly Material AutoExposureMaterial;
+            public readonly Material TonemappingMaterial;
+            public readonly Material AmbientOcclusionMaterial;
+            public readonly Material RadialBlurMaterial;
+
+            public MaterialLibrary(PostProcessData data)
+            {
+                stopNaN = Load(data.shaders.stopNanPS);
+                subpixelMorphologicalAntialiasing = Load(data.shaders.subpixelMorphologicalAntialiasingPS);
+                gaussianDepthOfField = Load(data.shaders.gaussianDepthOfFieldPS);
+                bokehDepthOfField = Load(data.shaders.bokehDepthOfFieldPS);
+                cameraMotionBlur = Load(data.shaders.cameraMotionBlurPS);
+                paniniProjection = Load(data.shaders.paniniProjectionPS);
+                bloom = Load(data.shaders.bloomPS);
+                scalingSetup = Load(data.shaders.scalingSetupPS);
+                easu = Load(data.shaders.easuPS);
+                uber = Load(data.shaders.uberPostPS);
+                finalPass = Load(data.shaders.finalPostPassPS);
+                lensFlareDataDriven = Load(data.shaders.LensFlareDataDrivenPS);
+            }
+
+            Material Load(Shader shader)
+            {
+                if (shader == null)
+                {
+                    Debug.LogErrorFormat($"Missing shader. {GetType().DeclaringType.Name} render pass will not execute. Check for missing reference in the renderer resources.");
+                    return null;
+                }
+                else if (!shader.isSupported)
+                {
+                    return null;
+                }
+
+                return CoreUtils.CreateEngineMaterial(shader);
+            }
+
+            internal void Cleanup()
+            {
+                CoreUtils.Destroy(stopNaN);
+                CoreUtils.Destroy(subpixelMorphologicalAntialiasing);
+                CoreUtils.Destroy(gaussianDepthOfField);
+                CoreUtils.Destroy(bokehDepthOfField);
+                CoreUtils.Destroy(cameraMotionBlur);
+                CoreUtils.Destroy(paniniProjection);
+                CoreUtils.Destroy(bloom);
+                CoreUtils.Destroy(scalingSetup);
+                CoreUtils.Destroy(easu);
+                CoreUtils.Destroy(uber);
+                CoreUtils.Destroy(finalPass);
+                CoreUtils.Destroy(RadialBlurMaterial);
+            }
+        }
+
+        // Precomputed shader ids to same some CPU cycles (mostly affects mobile)
+        public static class ShaderConstants
+        {
+            public static readonly int _StencilRef = Shader.PropertyToID("_StencilRef");
+            public static readonly int _StencilMask = Shader.PropertyToID("_StencilMask");
+
+            public static readonly int SplitAoRTId = Shader.PropertyToID("_SplitAoRT");
+            public static readonly int SplitAoDepthRTId = Shader.PropertyToID("_SplitAoDepthRT");
+            public static readonly int LowResolutionAoRTID = Shader.PropertyToID("_LowResolutionAoRTID");
+
+            //AmbientOcclusion
+            public static readonly int _UV2View = Shader.PropertyToID("_UV2View");
+            public static readonly int _TexelSize = Shader.PropertyToID("_TexelSize");
+            public static readonly int _Param = Shader.PropertyToID("_Param");
+            public static readonly int _offsets = Shader.PropertyToID("_Offsets");
+            public static readonly int _AOTex = Shader.PropertyToID("_AOTex");
+            public static readonly int _AO_NoiseTex = Shader.PropertyToID("_AO_NoiseTex");
+            public static readonly int _AO_Params = Shader.PropertyToID("_AO_Params");
+            //public static readonly string _AO_TEXTURE_RT = "_AO_TEXTURE_RT";
+            public static readonly int _AO_TEXTURE_RT = Shader.PropertyToID("_AO_TEXTURE_RT");
+            public static readonly int _AO_MASK_RT = Shader.PropertyToID("_AO_MASK_RT");
+        }
+
+        #endregion
+    }
+}

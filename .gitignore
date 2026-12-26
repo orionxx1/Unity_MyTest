@@ -1,0 +1,32 @@
+﻿# --- Unity 生成 / 缓存 ---
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Bb]uild/
+[Bb]uilds/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# --- UPM：只提交依赖清单 ---
+/[Pp]ackages/*
+!/[Pp]ackages/manifest.json
+!/[Pp]ackages/packages-lock.json
+
+# --- IDE / 本地工具 ---
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+.vs/
+.idea/
+AmplifyShaderEditor.csproj.user
+
+# --- 项目自定义 ---
+.accelerate
+
+# --- 纹理资产（体积大，不推 GitHub）---
+Assets/Assets/Mesh/
+Assets/Assets/Texture/

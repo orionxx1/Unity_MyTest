@@ -1,0 +1,147 @@
+#pragma kernel CSMain
+#pragma kernel UpdateBufferCS
+
+#pragma multi_compile __ _ENABLE_SHALLOWWATER_NORMAL
+#pragma multi_compile __ _ENABLE_SHALLOWWATER_HEIGHT
+#pragma multi_compile __ _ENABLE_SHALLOWWATER_DEPTHMODE
+
+RWStructuredBuffer<float> PrevPrevBuffer;
+RWStructuredBuffer<float> PrevBuffer;
+RWStructuredBuffer<float> CurrentBuffer;
+
+// 定义新的输出 Buffer (Backup)
+RWStructuredBuffer<float> NewPrevPrevBuffer;
+RWStructuredBuffer<float> NewPrevBuffer;
+RWStructuredBuffer<float> NewCurrentBuffer;
+
+Texture2D<float> _ShallowObjDepthRT;   // 移动物体的深度图，仅在移动的时候渲染
+SamplerState sampler_LinearClamp;
+RWTexture2D<float> _ShallowWaterHeightRT;
+RWTexture2D<float2>_ShallowWaterNormalRT;
+
+float4 _SWCamParams;            // farClipPlane / -shallowWaterMaxDepth / 0 /  1/orthoSize
+float4 _SWSimulateParams;       // xy:cameraMoveXZ.xy/(orthoSize * 2) / Damping / TravelSpeed
+int _heightMapSize;      
+float2 _InteractionLocalPos;    // 物体的相对位置
+float _InteractionRadius;       // 半径
+
+float GetPrevBufferValue(int indexX, int indexY)
+{
+    if(indexX <= 0 || indexX >= _heightMapSize - 1 || indexY <= 0 || indexY >= _heightMapSize - 1)
+        return 0;
+    int index = indexX + indexY * _heightMapSize;
+    return PrevBuffer[index];
+}
+
+[numthreads(8,8,1)]
+void CSMain (uint3 id : SV_DispatchThreadID)
+{
+    int x = (int)id.x;
+    int y = (int)id.y;
+    if(x >= _heightMapSize || y >= _heightMapSize)
+    {
+        return;
+    }
+    
+    int index = x + y * _heightMapSize;
+    uint2 offsetIndex = uint2(x + 1, y + 1);
+
+    // 读取邻居高度 (既用于波浪计算，也用于法线计算)
+    float h_Up    = GetPrevBufferValue(x, y + 1);
+    float h_Down  = GetPrevBufferValue(x, y - 1);
+    float h_Right = GetPrevBufferValue(x + 1, y);
+    float h_Left  = GetPrevBufferValue(x - 1, y);
+
+    // 处理物体交互深度
+    float height = 0;
+    #ifdef _ENABLE_SHALLOWWATER_DEPTHMODE
+    {
+        float worldSize = 2.0 / _SWCamParams.w;
+        float2 gridLocalPos = (id.xy / (float)_heightMapSize - 0.5) * worldSize;    // 将 ID 映射到 UV (-0.5 ~ 0.5) 再映射到世界尺度
+        float dist = distance(gridLocalPos, _InteractionLocalPos);
+        if(dist < _InteractionRadius)
+        {
+            float factor = lerp(_InteractionRadius, 0, dist);
+            height = -10 * factor;
+        }
+    }
+    #else
+    {
+         int2 depthSampleUV = int2(x, _heightMapSize - 1 - y);
+         height = -1 * _ShallowObjDepthRT.Load(int3(depthSampleUV, 0)).r * _SWCamParams.x;
+
+         //方法二
+         //将当前的网格索引 (0 ~ 255) 归一化为 UV (0.0 ~ 1.0)
+         //注意：加 0.5 是为了对齐像素中心，避免半像素偏移
+         float2 uv = (float2(id.x, _heightMapSize - 1 - id.y) + 0.5) / (float)_heightMapSize;
+         // 使用 SampleLevel 采样 (ComputeShader 中必须用 SampleLevel，不能用 Sample)
+         float rawDepth = _ShallowObjDepthRT.SampleLevel(sampler_LinearClamp, uv, 0).r;
+         height = rawDepth * -1 * _SWCamParams.x;
+    }
+    #endif
+
+    float prevHeight = PrevBuffer[index];
+    float nearHeightTotal = h_Up + h_Down + h_Right + h_Left;
+
+    float prevprevHeight = PrevPrevBuffer[index];
+    //float viscosity = 1; // 粘度系数 默认为1 所以就不直接写进计算了
+    float outHeight = _SWSimulateParams.z * (prevHeight + (prevHeight - prevprevHeight) + _SWSimulateParams.w * (nearHeightTotal - prevHeight * 4));
+
+    if(height < 0)
+    {
+        outHeight = min(height, outHeight);
+    }
+    outHeight = max(outHeight, _SWCamParams.y);
+    CurrentBuffer[index] = outHeight;
+
+    #ifdef _ENABLE_SHALLOWWATER_NORMAL
+    {
+        // 计算梯度斜率
+        // 如果右边比左边高(h_Right > h_Left)，斜率为正，法线应该向左倾斜(负X)
+        float deltaX = h_Right - h_Left;
+        float deltaZ = h_Up - h_Down; // 对应世界坐标的 Z 轴
+    
+        float3 normal = float3(-deltaX, 1.0, -deltaZ);
+        normal = normalize(normal);
+        _ShallowWaterNormalRT[offsetIndex] = float2(normal.x, normal.z);
+    }
+    #endif
+
+    #ifdef _ENABLE_SHALLOWWATER_HEIGHT
+    { 
+        _ShallowWaterHeightRT[offsetIndex] = outHeight;
+    }
+    #endif
+}
+
+
+[numthreads(8,8,1)]
+void UpdateBufferCS (uint3 id : SV_DispatchThreadID)
+{
+    int x = (int)id.x;
+    int y = (int)id.y;
+    if(x >= _heightMapSize || y >= _heightMapSize)
+    {
+        return;
+    }
+    int index = x + y * _heightMapSize;
+
+    // 计算移动后的索引
+    int beforeXIndex = x + floor(_SWSimulateParams.x * _heightMapSize);
+    int beforeYIndex = y + floor(_SWSimulateParams.y * _heightMapSize);
+
+    if(beforeXIndex < 0 || beforeXIndex >= _heightMapSize ||
+       beforeYIndex < 0 || beforeYIndex >= _heightMapSize)
+    {
+        NewPrevBuffer[index] = 0;
+        NewPrevPrevBuffer[index] = 0;
+        NewCurrentBuffer[index] = 0;
+        return;
+    }
+
+    int beforeIndex = beforeXIndex + beforeYIndex * _heightMapSize;
+    
+    NewPrevBuffer[index] = PrevBuffer[beforeIndex];
+    NewPrevPrevBuffer[index] = PrevPrevBuffer[beforeIndex];
+    NewCurrentBuffer[index] = CurrentBuffer[beforeIndex];
+}

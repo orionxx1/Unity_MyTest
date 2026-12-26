@@ -1,0 +1,255 @@
+﻿#define NUMTHREAD_X 8
+#define NUMTHREAD_Y 8
+
+#define MAX_UINT 4294967295
+
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+SamplerState PointClampSampler;
+SamplerState LinearClampSampler;
+
+float2 _RTSize;
+float _HorizontalPlaneHeightWS;
+float _FadeOutScreenBorderWidthVerticle;
+float _FadeOutScreenBorderWidthHorizontal;	// 计算着色器无法声明 half 类型输入，因此使用 float
+float3 _CameraDirection;
+
+// metal上，UNITY_MATRIX_VP 是不正确的，所以我们将把自己的 VP 矩阵传递给计算着色器；但是 UNITY_MATRIX_I_VP 是正确的
+float4x4 _VPMatrix;		
+float _ScreenLRStretchIntensity;
+float _ScreenLRStretchThreshold;
+float4 _FinalTintColor;
+
+RWTexture2D<half4> ColorRT;
+Texture2D<half4> _CameraOpaqueTexture;
+Texture2D<float> _CameraDepthTexture;
+
+// Non-Mobile path will use this RT: single 32bits RInt RT, split first 16bits for GetReflectionColorFromID's y, last 16bits for GetReflectionColorFromID's x
+// y put in first 16 bits because we want to sort by InterlockedMin(), allowing only "closer to reflection plane candidate" to write to HashRT
+RWTexture2D<uint> HashRT; 
+
+// Mobile(Android) path will use this RT: single 32bit float for posWSy
+RWTexture2D<float> PosWSyRT;
+
+// 将屏幕 ID 转换为 PosWS
+float3 ConvertScreenIDToPosWS(uint2 id)
+{
+	float2 screenUV = float2(id.x / (_RTSize.x), id.y / (_RTSize.y)); //[0,RTSize-1] -> screen [0,1] uv
+	float inputPixelRawDepth = _CameraDepthTexture.SampleLevel(PointClampSampler, screenUV, 0); //get rawDepth(posCS.z) in _CameraDepthTexture
+
+	// 使用屏幕 uv 和 rawDepth 重建 posCS
+	float4 posCS = float4(screenUV * 2.0 - 1.0, inputPixelRawDepth, 1.0); 
+#if UNITY_UV_STARTS_AT_TOP
+	posCS.y = -posCS.y;
+#endif
+	
+	float4 posHWS = mul(UNITY_MATRIX_I_VP, posCS);	// posCS -> posHWS
+	float3 posWS = posHWS.xyz / posHWS.w;			// posHWS -> posWS
+
+	return posWS;
+}
+
+float3 MirrorPosWS(float3 inputPosWS)
+{
+	float3 reflectedPosWS = inputPosWS;
+	reflectedPosWS.y -= _HorizontalPlaneHeightWS;
+	reflectedPosWS.y *= -1;	//actual reflect action
+	reflectedPosWS.y += _HorizontalPlaneHeightWS;
+
+	return reflectedPosWS;
+}
+
+// 将反射的 PosWS 转换为 ScreenUV
+float2 ConvertReflectedPosWSToScreenUV(float3 reflectedPosWS)
+{
+	// find reflected posWS's new screenUV
+	//https://github.com/Steven-Cannavan/URP_ScreenSpacePlanarReflections/blob/master/Assets/Shaders/ReflectionShader.compute#L87
+	float4 reflectedPosCS = mul(_VPMatrix, float4(reflectedPosWS, 1));	// posWS -> posCS
+	float2 reflectedPosNDCxy = reflectedPosCS.xy / reflectedPosCS.w;	// posCS -> posNDC
+	float2 reflectedScreenUV = reflectedPosNDCxy * 0.5 + 0.5; // posNDC -> screen [0,1] uv, don't saturate() 允许出界访问提前退出
+
+	//fix left right missing geometry 
+	//ref: http://remi-genin.fr/blog/screen-space-plane-indexed-reflection-in-ghost-recon-wildlands/#filling-the-gaps-jump
+	//sample code from http://remi-genin.fr/blog/screen-space-plane-indexed-reflection-in-ghost-recon-wildlands/#filling-the-gaps-jump
+
+	//TODO: better fill LeftRight
+	float Threshold = _ScreenLRStretchThreshold;
+	float Intensity = _ScreenLRStretchIntensity;
+
+	float HeightStretch = (abs(reflectedPosWS.y - _HorizontalPlaneHeightWS));
+	float AngleStretch = (-_CameraDirection.y);
+	float ScreenStretch = saturate(abs(reflectedScreenUV.x * 2 - 1) - Threshold);
+
+	reflectedScreenUV.x = reflectedScreenUV.x * 2 - 1;
+	reflectedScreenUV.x *= 1 + HeightStretch * AngleStretch * ScreenStretch * Intensity;
+	reflectedScreenUV.x = saturate(reflectedScreenUV.x * 0.5 + 0.5);
+	
+	//flip UV according to platform 
+	//ref: https://github.com/Steven-Cannavan/URP_ScreenSpacePlanarReflections/blob/master/Assets/Shaders/ReflectionShader.compute#L95
+#if UNITY_UV_STARTS_AT_TOP
+	reflectedScreenUV.y = 1.0 - reflectedScreenUV.y;
+#endif
+
+	return reflectedScreenUV;
+}
+
+// 获取不透明物体反射 alpha，并加入边缘淡出效果
+half ConvertOpaqueColorRTScreenUVToFadeAlphaParam(float2 screenUV, float reflectedPosWSy)
+{
+	// 垂直顶部淡出 
+	half fadeoutAlpha = smoothstep(1, 1-_FadeOutScreenBorderWidthVerticle, screenUV.y);
+
+	// 水平两边淡出
+	fadeoutAlpha *= smoothstep(1, 1 - _FadeOutScreenBorderWidthHorizontal * -(reflectedPosWSy-_HorizontalPlaneHeightWS), abs(screenUV.x * 2 - 1));
+	
+	return fadeoutAlpha;
+}
+
+// 非移动端路径———————————————————————————————————————————
+// kernel: 非移动端清理
+#pragma kernel NonMobilePathClear
+[numthreads(NUMTHREAD_X, NUMTHREAD_Y, 1)]
+void NonMobilePathClear(uint3 id : SV_DispatchThreadID)
+{
+	HashRT[id.xy] = MAX_UINT; //max value as clear, because we want to sort by InterlockedMin()
+	ColorRT[uint2(id.xy)] = half4(0, 0, 0, 0);
+}
+
+// kernel: 非移动端渲染哈希RT
+#pragma kernel NonMobilePathRenderHashRT
+[numthreads(NUMTHREAD_X,NUMTHREAD_Y,1)]
+void NonMobilePathRenderHashRT(uint3 id : SV_DispatchThreadID)
+{
+	float3 posWS = ConvertScreenIDToPosWS(id.xy);
+
+	if(posWS.y <= _HorizontalPlaneHeightWS)
+		return;
+
+	float3 reflectedPosWS = MirrorPosWS(posWS);
+
+	float2 reflectedScreenUV = ConvertReflectedPosWSToScreenUV(reflectedPosWS);
+	float2 earlyExitTest = abs(reflectedScreenUV - 0.5);
+	if (earlyExitTest.x >= 0.5 || earlyExitTest.y >= 0.5)
+		return;
+	uint2 reflectedScreenID = reflectedScreenUV * _RTSize;	// from screen uv[0,1] to [0,RTSize-1]
+
+	/*
+	ref: http://remi-genin.fr/blog/screen-space-plane-indexed-reflection-in-ghost-recon-wildlands/#hash-resolve-jump
+	ghost-recon-wildlands 方法使用 16位 y，16位 x 编码
+	这里改用如下编码方式:
+		first 12 bits for id.y (0~4095)
+		then  12 bits for id.x (0~4095)
+		last  8  bits for alpha (0~255)
+	*/
+	float2 screenUV = id.xy / _RTSize;
+	half fadeoutAlpha = ConvertOpaqueColorRTScreenUVToFadeAlphaParam(screenUV, reflectedPosWS.y);
+
+	uint fadeoutAlphaInt = fadeoutAlpha * 255;				// 8 bit
+	uint hash = id.y << 20 | id.x << 8 | fadeoutAlphaInt;	// pack 3 uint into 1
+#if SHADER_API_METAL
+	// 什么也不做，因为 metal 永远不会使用这个 kernel
+#else
+	InterlockedMin(HashRT[reflectedScreenID], hash);		// correct sorting method, sort by id.y
+#endif
+	// 没有排序方法，不要用它；它会因为未知的顺序写(random order)而产生随机闪烁
+	//HashRT[reflectedScreenID] = hash; 
+}
+
+// kernel 非移动端解析颜色
+#pragma kernel NonMobilePathResolveColorRT
+[numthreads(NUMTHREAD_X, NUMTHREAD_Y, 1)]
+void NonMobilePathResolveColorRT(uint3 id : SV_DispatchThreadID)
+{
+
+	uint packedData = HashRT[id.xy];	
+	if (packedData == (uint)MAX_UINT) //MAX_UINT == max uint
+	{
+		//没有写入数据，提前返回
+		ColorRT[id.xy] = 0;
+		return;
+	}	
+
+	// HashRT 数据解码
+	uint2 sampleID = uint2((packedData >> 8) & 0xFFF, packedData >> 20); 
+	uint alphaAsInt = packedData & 0xFF;
+	half alphaAsFloatingPoint = alphaAsInt / 255.0;
+
+	float2 sampleUV = sampleID.xy / _RTSize;
+	half3 sampledColor = _CameraOpaqueTexture.SampleLevel(LinearClampSampler, sampleUV, 0).xyz;
+
+	half4 finalColor = half4(sampledColor, alphaAsFloatingPoint) * _FinalTintColor;
+	finalColor.a = saturate(finalColor.a);
+	ColorRT[id.xy] = finalColor;
+}
+
+// 移动端路径 ————————————————————————————————————————————
+// 在同一个 Kernel 里，读取原始像素 -> 算世界坐标 -> 翻转 -> 投影回屏幕 -> 直接把颜色写入反射目标纹理（ColorRT）
+// kernel 移动端单程彩色直接解析
+#pragma kernel MobilePathSinglePassColorRTDirectResolve
+[numthreads(NUMTHREAD_X,NUMTHREAD_Y,1)]
+void MobilePathSinglePassColorRTDirectResolve(uint3 id : SV_DispatchThreadID)
+{
+	//Clear
+    ColorRT[uint2(id.xy)] = half4(0,0,0,0);	  
+    PosWSyRT[uint2(id.xy)] = 9999999;	
+
+	float3 posWS = ConvertScreenIDToPosWS(id.xy);
+
+	// 如果 posWS 已经在反射平面之下(例如在水平面之下)
+	// 无论如何，它都不会是正确的反射颜色，提前退出以防止错误的结果写入颜色RT
+	if(posWS.y <= _HorizontalPlaneHeightWS)
+		return;
+
+	// 根据水平反射平面(例如水平面)进行镜像定位
+	float3 reflectedPosWS = MirrorPosWS(posWS);
+
+	float2 reflectedScreenUV = ConvertReflectedPosWSToScreenUV(reflectedPosWS);
+	// 边界测试（超出屏幕就丢弃）
+	float2 earlyExitTest = abs(reflectedScreenUV - 0.5);
+	if (earlyExitTest.x >= 0.5 || earlyExitTest.y >= 0.5) 
+		return;
+	uint2 reflectedScreenID = reflectedScreenUV * _RTSize;	// from screen uv[0,1] to [0,RTSize-1]
+	
+	// 因为对 ColorRT 的写入是以未知的随机顺序进行的(在同一个调度调用中，可能有超过 1 个候选写入同一个槽
+	// 这里我们只允许 “更接近水平反射平面的候选” 写入 ColorRT & PosWSyRT。
+	// 最后，只有 “最接近水平反射面的候选” 将保留在 ColorRT & PosWSyRT中，这是正确的反射数据
+	if(posWS.y < PosWSyRT[reflectedScreenID])
+	{
+		float2 screenUV = id.xy / _RTSize;
+		half3 inputPixelSceneColor = _CameraOpaqueTexture.SampleLevel(LinearClampSampler, screenUV, 0).rgb;
+		half fadeoutAlpha = ConvertOpaqueColorRTScreenUVToFadeAlphaParam(screenUV, reflectedPosWS.y);
+
+		half4 color = half4(inputPixelSceneColor, fadeoutAlpha) * _FinalTintColor;
+		color.a = saturate(color.a);
+		ColorRT[reflectedScreenID] = color;		// current best reflection color and alpha(alpha means SSPR usage %)
+		PosWSyRT[reflectedScreenID] = posWS.y;	// current lowest PosyWS (concept similar to a regular depth buffer ZTest->ZWrite)
+	}
+}
+
+
+// kernel FillHoles 填补漏洞 —————————————————————————————
+#pragma kernel FillHoles
+[numthreads(NUMTHREAD_X, NUMTHREAD_Y, 1)]
+void FillHoles(uint3 id : SV_DispatchThreadID)
+{
+	// 以 2x2 的像素块为单位处理
+	id.xy *= 2;
+
+	// 读取周围 4 个像素
+	half4 center = ColorRT[id.xy + uint2(0, 0)];
+	half4 right = ColorRT[id.xy + uint2(0, 1)];
+	half4 bottom = ColorRT[id.xy + uint2(1, 0)];
+	half4 bottomRight = ColorRT[id.xy + uint2(1, 1)];
+
+	// 找到这 4 个像素中，Alpha 最大（即最确定有反射数据、不是空洞）的像素
+	half4 best = center;
+	best = right.a > best.a + 0.5 ? right : best;
+	best = bottom.a > best.a + 0.5 ? bottom : best;
+	best = bottomRight.a > best.a + 0.5 ? bottomRight : best;
+
+	// 如果某个像素是空洞（Alpha 很小），就把刚才找到的 “准确像素” 的颜色复制给它，填补空洞
+	ColorRT[id.xy + uint2(0, 0)] = best.a > center.a + 0.5 ? best : center;
+	ColorRT[id.xy + uint2(0, 1)] = best.a > right.a + 0.5 ? best : right;
+	ColorRT[id.xy + uint2(1, 0)] = best.a > bottom.a + 0.5 ? best : bottom;
+	ColorRT[id.xy + uint2(1, 1)] = best.a > bottomRight.a + 0.5 ? best : bottomRight;
+}
