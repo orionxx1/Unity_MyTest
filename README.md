@@ -37,6 +37,7 @@ URP **管线与 Renderer 资源**，按渲染路径分目录存放：
 
 - **`ShaderGUI`**：自定义 `ShaderGUI`、布局与示例 Shader（见同目录 `README.md`）。
 - **`Tools/RampEditor`**：Ramp 渐变编辑与贴图导出。
+- **[`Tools/TextureTools`](Assets/Editor/Tools/TextureTools/README.md)**：单选 `Texture2D`，在 Inspector 原生预览区用滚轮围绕中心缩放、拖动平移，点击「1:1」检查像素细节。
 - **`Tools/SmoothNormalTools`**：模型平滑法线烘焙工具。
 - **`Tools/MeshAttributeTransfer`**：网格顶点属性迁移。
 
