@@ -160,7 +160,7 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Materials.Array.data[0]
       value: 
-      objectReference: {fileID: 2100000, guid: 4bcffa7c9cefd9840b346f4505f12a96, type: 2}
+      objectReference: {fileID: 2100000, guid: 37481e00417025d40a1a30b1ea6db535, type: 2}
     - target: {fileID: 6574941562248118396, guid: 5b0a37b6f0c4333448800f86b8488f54,
         type: 3}
       propertyPath: m_LocalScale.x
@@ -816,7 +816,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0f33ff9e17806a344896bb3713712100, type: 2}
+  - {fileID: 2100000, guid: 603bf0aabde642342845c9ef969fd331, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -854,13 +854,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 739916557}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.11090997, z: -0, w: 0.9938305}
+  m_LocalRotation: {x: -0, y: -0.984118, z: -0, w: -0.1775159}
   m_LocalPosition: {x: 13.13, y: 5, z: 5.86}
   m_LocalScale: {x: 12, y: 10, z: 8}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: -12.736, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: -200.45, z: 0}
 --- !u!1 &774134725
 GameObject:
   m_ObjectHideFlags: 0
@@ -1721,7 +1721,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 46d07533971a79d468e015ae66b3753f, type: 2}
+  - {fileID: 2100000, guid: ee00e127efc839f4dbe21b10e258f4b7, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1759,14 +1759,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1026842638}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0, y: 0, z: 1, w: 0}
   m_LocalPosition: {x: 0, y: 20, z: 18.7}
   m_LocalScale: {x: 80, y: 40, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1955612422}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 180}
 --- !u!1 &1152622233
 GameObject:
   m_ObjectHideFlags: 0

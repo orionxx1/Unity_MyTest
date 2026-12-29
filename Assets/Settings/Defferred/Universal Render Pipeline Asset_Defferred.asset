@@ -112,7 +112,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6b1059dae8c67154fae2bf05c274edcf, type: 3}
   m_Name: HBAORendererFeature
   m_EditorClassIdentifier: 
-  m_Active: 0
+  m_Active: 1
   m_HBAOShader: {fileID: 4800000, guid: bfb62cee87627d64f9bdd634105f85c4, type: 3}
   PassEvent: 500
 --- !u!114 &-386641054537370076
@@ -168,7 +168,8 @@ MonoBehaviour:
   - {fileID: 6030429022354170264}
   - {fileID: -8858588038115063553}
   - {fileID: -4162743068905367660}
-  m_RendererFeatureMap: 8098f88506f16bea3971c86eb9ccaaab24b6b7680260a2facb4af720a82b4298249ab744b7c6fc665c315fd8a59f0024e90f3aaf509fccf69861a0c83e63b053ff88a0381df90f859417ade63bf73ac6
+  - {fileID: 6932215125912007831}
+  m_RendererFeatureMap: 8098f88506f16bea3971c86eb9ccaaab24b6b7680260a2facb4af720a82b4298249ab744b7c6fc665c315fd8a59f0024e90f3aaf509fccf69861a0c83e63b053ff88a0381df90f859417ade63bf73ac6973493b6ed2c3460
   m_UseNativeRenderPass: 0
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   xrSystemData: {fileID: 11400000, guid: 60e1133243b97e347b653163a8c01b64, type: 2}
@@ -306,6 +307,22 @@ MonoBehaviour:
     rotationAngle: 0
     smoothstepL: 0
     smoothstepH: 1
+--- !u!114 &6932215125912007831
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a07fd8ffc82432093d304318b58cc81, type: 3}
+  m_Name: KuwaharaRendererFeature
+  m_EditorClassIdentifier: 
+  m_Active: 1
+  classicShader: {fileID: 4800000, guid: 437f4293267e786409d06e1e905aaf6d, type: 3}
+  generalizedShader: {fileID: 4800000, guid: 2e545dd977ff84940b1361a506420e6b, type: 3}
+  anisotropicShader: {fileID: 4800000, guid: fff69d0f18ebaa747abb777c118ca2ff, type: 3}
 --- !u!114 &7421024776433932836
 MonoBehaviour:
   m_ObjectHideFlags: 0

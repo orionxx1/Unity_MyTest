@@ -46,6 +46,70 @@ MonoBehaviour:
   UsePreviousAO:
     m_OverrideState: 1
     m_Value: 1
+--- !u!114 &-955239111250545164
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de74e168abaf4047903a954ef3246a5c, type: 3}
+  m_Name: KuwaharaVolume
+  m_EditorClassIdentifier: 
+  active: 1
+  intensity:
+    m_OverrideState: 1
+    m_Value: 1
+  mode:
+    m_OverrideState: 1
+    m_Value: 2
+  kernelSize:
+    m_OverrideState: 1
+    m_Value: 5
+  passes:
+    m_OverrideState: 1
+    m_Value: 2
+  halfResolution:
+    m_OverrideState: 1
+    m_Value: 1
+  animateKernelSize:
+    m_OverrideState: 1
+    m_Value: 0
+  minKernelSize:
+    m_OverrideState: 1
+    m_Value: 1
+  sizeAnimationSpeed:
+    m_OverrideState: 1
+    m_Value: 1
+  noiseFrequency:
+    m_OverrideState: 1
+    m_Value: 10
+  sparseSampling:
+    m_OverrideState: 1
+    m_Value: 1
+  symmetricWeights:
+    m_OverrideState: 1
+    m_Value: 1
+  sharpness:
+    m_OverrideState: 1
+    m_Value: 10.31
+  hardness:
+    m_OverrideState: 1
+    m_Value: 71.9
+  zeroCrossing:
+    m_OverrideState: 1
+    m_Value: 1.9
+  useZeta:
+    m_OverrideState: 1
+    m_Value: 0
+  zeta:
+    m_OverrideState: 1
+    m_Value: 1
+  alpha:
+    m_OverrideState: 1
+    m_Value: 1
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -60,3 +124,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   components:
   - {fileID: -7304037016943309384}
+  - {fileID: -955239111250545164}

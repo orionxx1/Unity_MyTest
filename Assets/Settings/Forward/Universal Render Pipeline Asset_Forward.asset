@@ -185,7 +185,8 @@ MonoBehaviour:
   m_RendererFeatures:
   - {fileID: -2147148504866042685}
   - {fileID: -5633318908194192080}
-  m_RendererFeatureMap: c3cc7297cfcb33e2300598b24c6ed2b1
+  - {fileID: 6932215125912007831}
+  m_RendererFeatureMap: c3cc7297cfcb33e2300598b24c6ed2b1973493b6ed2c3460
   m_UseNativeRenderPass: 0
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   xrSystemData: {fileID: 11400000, guid: 60e1133243b97e347b653163a8c01b64, type: 2}
@@ -249,3 +250,19 @@ MonoBehaviour:
   m_Active: 0
   Material: {fileID: 2100000, guid: 6f59a04a1d52aa244b968873c7e9389f, type: 2}
   m_RenderPassEvent: 450
+--- !u!114 &6932215125912007831
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a07fd8ffc82432093d304318b58cc81, type: 3}
+  m_Name: KuwaharaRendererFeature
+  m_EditorClassIdentifier:
+  m_Active: 1
+  classicShader: {fileID: 4800000, guid: 437f4293267e786409d06e1e905aaf6d, type: 3}
+  generalizedShader: {fileID: 4800000, guid: 2e545dd977ff84940b1361a506420e6b, type: 3}
+  anisotropicShader: {fileID: 4800000, guid: fff69d0f18ebaa747abb777c118ca2ff, type: 3}
