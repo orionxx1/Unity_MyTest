@@ -74,18 +74,6 @@ MonoBehaviour:
   halfResolution:
     m_OverrideState: 1
     m_Value: 1
-  animateKernelSize:
-    m_OverrideState: 1
-    m_Value: 0
-  minKernelSize:
-    m_OverrideState: 1
-    m_Value: 1
-  sizeAnimationSpeed:
-    m_OverrideState: 1
-    m_Value: 1
-  noiseFrequency:
-    m_OverrideState: 1
-    m_Value: 10
   sparseSampling:
     m_OverrideState: 1
     m_Value: 1

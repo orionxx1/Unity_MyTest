@@ -2,10 +2,10 @@
 **怎样把花叶合成大块颜色，同时保住屋檐那条细斜线？**
 Kuwahara 在每个像素周围比较几组样本。组内颜色越接近，这一组对结果的影响就越大。三种模式的区别在于怎样分组，以及怎样用各组的均色算出最终颜色。
 
-![同一机位的 Unity 渲染局部，左上关闭、右上 Classic、左下 Generalized、右下 Anisotropic](KuwaharaUnityComparison.png)
+![同一机位的 Unity 渲染局部，左上关闭、右上 Classic、左下 Generalized、右下 Anisotropic](PrincipleFigures/KuwaharaUnityComparison.png)
 
-| 左列                                        | 右列                                          |
-| ----------------------------------------- | ------------------------------------------- |
+| 左列                                    | 右列                                      |
+| ------------------------------------- | --------------------------------------- |
 | **左上 · 关闭**看花叶间的亮点和招牌小字               | **右上 · Classic**花叶并成方块，招牌下方的细线被大幅简化     |
 | **左下 · Generalized**花朵呈圆形色斑，屋檐边缘有小段起伏 | **右下 · Anisotropic**看右上方的屋脊，深色笔触沿斜线连接起来 |
 
@@ -23,7 +23,7 @@ Kuwahara 在每个像素周围比较几组样本。组内颜色越接近，这�
 
 ### 1.2 Classic · 从四个区域中选一个
 
-![半径为 1 时，中心像素与左上、右上、左下、右下四个重叠窗口的亮度统计](KuwaharaQuadrants.png)
+![半径为 1 时，中心像素与左上、右上、左下、右下四个重叠窗口的亮度统计|955](PrincipleFigures/KuwaharaQuadrants.png)
 
 **比较四个区域**
 左上、右上、左下、右下四个窗口都包含中心像素。均值代表区域的颜色，亮度方差衡量区域内的明暗起伏。
@@ -37,23 +37,23 @@ Kuwahara 在每个像素周围比较几组样本。组内颜色越接近，这�
 
 如果左上和左下都覆盖了颜色均匀的暗瓦，两个区域就可以一起提供颜色。Generalized 将这个思路推广到八个方向，让颜色更均匀的方向占更大比重。
 
-![论文图 3：同一列比较同一种局部结构，三行依次是四象限、固定方向与随结构变形的方向窗口](PrincipleFigures/KuwaharaWindows2009.png)
+![论文图 3：同一列比较同一种局部结构，三行依次是四象限、固定方向与随结构变形的方向窗口|471](PrincipleFigures/KuwaharaWindows2009.png)
 
 *原图节选自 Kyprianidis、Kang、Döllner（2009），[Image and Video Abstraction by Anisotropic Kuwahara Filtering，图 3，PDF 第 3 页](https://www.kyprianidis.com/p/pg2009/jkyprian-pg2009.pdf#page=3)。红色标出示例中采用或偏重的区域。*
 
 - **横着比较同一种方法**
-  从左到右依次是平坦区域、直角和斜边。观察采样窗口怎样随轮廓变化。
+  从左到右依次是平坦区域、直角和斜边。观察采样窗口怎样随轮廓变化
 
 - **竖着比较同一条斜边**
-  第一行只选一块矩形，第二行混合多个方向的均色，第三行还让窗口沿斜边拉长。
+  第一行只选一块矩形，第二行混合多个方向的均色，第三行还让窗口沿斜边拉长
 
-论文用圆盘说明方向分区。本项目的 Generalized 在**正方形窗口**内计算八个方向的权重。
+论文用圆盘说明方向分区。本项目的 Generalized 在**正方形窗口**内计算八个方向的权重
 
 #### 1.3.1 八个方向在哪里
 
 以当前像素 **C** 为中心，每隔 45° 画一根指针，分别指向八个扇区的中心。八个扇区彼此重叠，同一个像素可以按不同权重参与多个扇区的计算。
 
-![八张对齐的 7×7 方向权重图，依次标明左上、上、右上、左、右、左下、下、右下及 Shader 下标](PrincipleFigures/SectorMap.png)
+![八张对齐的 7×7 方向权重图，依次标明左上、上、右上、左、右、左下、下、右下及 Shader 下标|915](PrincipleFigures/SectorMap.png)
 
 **对齐黄点 C，比较同一个像素的颜色深浅**
 C 位于正中心，八个方向各分得 12.5%。再看红框 P，右下方向的颜色最深，说明 P 对这个扇区的贡献最大。
@@ -72,7 +72,7 @@ C 位于正中心，八个方向各分得 12.5%。再看红框 P，右下方向�
 
 把窗口扩成 7 × 7，左边四列灰度为 0.2，右边三列为 0.8。C 位于暗侧最后一列，向右、向下各走一步就是亮像素 P。
 
-![左侧标出 C 和亮样本 P，中间显示 P 分到八个扇区的几何比例，右侧显示八个扇区最终混色占比](PrincipleFigures/TwoVotes.png)
+![左侧标出 C 和亮样本 P，中间显示 P 分到八个扇区的几何比例，右侧显示八个扇区最终混色占比|906](PrincipleFigures/TwoVotes.png)
 
 1. **先看 P 的位置**
 P 位于 C 的右下方，对右下扇区的贡献最大。
@@ -96,7 +96,7 @@ P 位于 C 的右下方，对右下扇区的贡献最大。
 
 #### 1.4.1 先找跨过边界的方向，再沿边界取样
 
-![平面、竖直边、斜屋檐和交叉纹理的数值示意，橙色梯度横穿边缘，青色切线沿着边缘，金色椭圆表示覆盖范围](PrincipleFigures/EdgeDirection.png)
+![平面、竖直边、斜屋檐和交叉纹理的数值示意，橙色梯度横穿边缘，青色切线沿着边缘，金色椭圆表示覆盖范围|944](PrincipleFigures/EdgeDirection.png)
 
 **橙色箭头指向颜色变化最快的方向**
 第二格中，向右越过竖边会迅速变亮。这个方向叫梯度方向。与它垂直的青线沿着轮廓，叫切线。第三格换成斜屋檐，金色椭圆的长轴也跟着青线转动。
@@ -108,7 +108,7 @@ P 位于 C 的右下方，对右下扇区的贡献最大。
 
 #### 1.4.2 椭圆怎样决定哪些像素能进来
 
-![同一组格点上的广义正方形、各向异性圆形与斜椭圆，比较暗亮两侧的 B 和 E 两个位置](PrincipleFigures/Footprints.png)
+![同一组格点上的广义正方形、各向异性圆形与斜椭圆，比较暗亮两侧的 B 和 E 两个位置|829](PrincipleFigures/Footprints.png)
 
 固定斜边、中心 C 和基础半径 3，关闭交错采样，Alpha 沿用第 2.3 节的示例值。中图和右图分别将 A 设为 0 和 0.934，观察哪些格点进入窗口。
 
@@ -132,10 +132,10 @@ P 位于 C 的右下方，对右下扇区的贡献最大。
 
 下图反过来演示每个扇区在屏幕上的位置。
 
-![项目扇区编号从局部圆盘旋转到斜屋檐再拉伸，2 和 6 沿切线延伸，0 和 4 沿法线收缩](PrincipleFigures/LocalAxes.png)
+![项目扇区编号从局部圆盘旋转到斜屋檐再拉伸，2 和 6 沿切线延伸，0 和 4 沿法线收缩|878](PrincipleFigures/LocalAxes.png)
 
 
-![论文图 5 的八个方向权重曲面和对应的椭圆权重热图，上下对齐观察同一扇区](PrincipleFigures/KuwaharaWeights2010.png)
+![论文图 5 的八个方向权重曲面和对应的椭圆权重热图，上下对齐观察同一扇区|981](PrincipleFigures/KuwaharaWeights2010.png)
 
 *原图节选自 Kyprianidis 等（2010），[多项式权重论文，图 5，PDF 第 3 页](https://www.kyprianidis.com/p/tpcg2010/jkyprian-tpcg2010.pdf#page=3)。上排是各方向的权重曲面，下排是相应的椭圆权重。论文图按作者的顺序排列，项目下标以本节彩色编号图为准。*
 
@@ -151,7 +151,7 @@ P 位于 C 的右下方，对右下扇区的贡献最大。
 
 ### 1.5 用同一块屋檐做选择
 
-![屋檐局部放大，依次为原图、经典、广义和各向异性滤波](KuwaharaDetail.png)
+![屋檐局部放大，依次为原图、经典、广义和各向异性滤波|745](PrincipleFigures/KuwaharaDetail.png)
 
 三张结果都只滤波一次。沿屋檐从左下看向右上，检查轮廓是否连续。再看左侧花叶能合成多大的色块，以及招牌上的字还剩多少笔画。
 
@@ -168,12 +168,11 @@ P 位于 C 的右下方，对右下扇区的贡献最大。
 
 ## 二、项目方案与验证
 
-### 2.1 为什么保留三种模式，共用一个入口
-
 本场景使用 **Unity 2022.3.62f3、URP 14.0.12**，渲染包嵌入项目。版本见 [ProjectVersion.txt](../../../../ProjectSettings/ProjectVersion.txt) 和 [packages-lock.json](../../../../Packages/packages-lock.json)。
 
 **场景当前使用 Anisotropic**
-[KuwaharaProfile.asset](KuwaharaProfile.asset) 开启半分辨率、交错采样和对称权重复用。Classic 方便观察选区切换，Generalized 用来对照固定窗口与方向自适应窗口的区别。复现过程图用第 2.3 节的参数，查看场景保存值用第 3.3 节。
+[KuwaharaProfile.asset](KuwaharaProfile.asset) 开启半分辨率、交错采样和对称权重复用。
+Classic 方便观察选区切换，Generalized 用来对照固定窗口与方向自适应窗口的区别。复现过程图用第 2.3 节的参数，查看场景保存值用第 3.3 节。
 
 | 接入时遇到的问题 | 项目中的处理 | 怎样验证 |
 | --- | --- | --- |
@@ -182,9 +181,11 @@ P 位于 C 的右下方，对右下扇区的贡献最大。
 | 各向异性模式需要有符号的方向数据 | 采用半精度浮点纹理，最后一次平滑时同时生成方向场 | 查看交叉项和方向角能否保留负值，观察两侧斜边 |
 | 迭代期间要读上一遍结果，又要保留可用的相机颜色 | 全分辨率在相机与临时颜色间交替读写。半分辨率在两张缩小纹理之间迭代，最后放大一次 | 对照第 2.5 节核查 1、2、3、4 次迭代的目标纹理 |
 
-### 2.2 共用渲染流程
+### 2.1 共用渲染流程
 
-Feature 在 `BeforeRenderingPostProcessing` 读取相机颜色。此时透明物体通常已绘制完成，滤波结果会交给 URP 内置后处理。方向也从颜色变化中估计。全屏绘制方式见 [URP 14 全屏 Blit 示例](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@14.0/manual/renderer-features/how-to-fullscreen-blit.html)。
+Feature 在 `BeforeRenderingPostProcessing` 读取相机颜色
+此时透明物体通常已绘制完成，滤波结果会交给 URP 内置后处理。方向也从颜色变化中估计
+全屏绘制方式见 [URP 14 全屏 Blit 示例](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@14.0/manual/renderer-features/how-to-fullscreen-blit.html)。
 
 ```text
 当前相机的 Volume Stack ──── 模式、强度、核大小、迭代次数
@@ -220,12 +221,12 @@ source = input
 ```
 
 **两次迭代怎样传递颜色？**
-全分辨率下，第一遍从相机颜色 `camera` 读取，写入临时纹理 `color`（`_KuwaharaColor`）。第二遍读取完整的第一遍结果，写回相机。每一遍都会按 Intensity 混合，因此调整强度也会改变下一遍的输入。
+全分辨率下，第一遍从相机颜色 `camera` 读取，写入临时纹理 `color`（`_KuwaharaColor`）
+第二遍读取完整的第一遍结果，写回相机
+每一遍都会按 Intensity 混合，因此调整强度也会改变下一遍的输入
 
 #### Half Resolution · 只缩小滤镜的工作纹理
-
 在 **Global Volume → Kuwahara Filter → Half Resolution** 勾选左侧覆盖框，用右侧开关切换。场景 Profile 已开启，组件初始值为关。
-
 开启后，先用双线性采样把相机颜色的宽高各减半，奇数向上取整。三种模式都在小图上滤波，Anisotropic 的结构张量和方向场也使用小图。最后双线性放大，写回原尺寸的相机颜色目标。
 
 ```text
@@ -235,18 +236,21 @@ source = input
                  └───── 960 × 540 ─────┘
 ```
 
-![相同机位及参数下，左边全分辨率，右边半分辨率，注意招牌红圈和细字](KuwaharaHalfComparison.png)
+![相同机位及参数下，左边全分辨率，右边半分辨率，注意招牌红圈和细字|690](PrincipleFigures/KuwaharaHalfComparison.png)
 
 **比较屋檐和招牌红圈**
-左右两图取自 1080p 输出的同一块 520 × 286 像素区域，按原尺寸显示。半分辨率下，一个采样步长对应约两个屏幕像素。核大小相同时，花叶更容易合成大块。
+左右两图取自 1080p 输出的同一块 520 × 286 像素区域，按原尺寸显示。
+半分辨率下，一个采样步长对应约两个屏幕像素。
+核大小相同时，花叶更容易合成大块。
 
 **保留原有笔触大小**
-开启 Half Resolution 后，Kernel Size 沿用原值。以 Generalized 的 6 为例，可先试 4，再试 2。两档放大后的半径分别约为 4 和 2 个屏幕像素，原来的半径 3 介于两者之间。
+开启 Half Resolution 后，Kernel Size 沿用原值。
+以 Generalized 的 6 为例，可先试 4，再试 2。两档放大后的半径分别约为 4 和 2 个屏幕像素，原来的半径 3 介于两者之间。
 
 **检查小字和透明边缘**
 每遍都在小图上混合颜色。只要强度大于零，缩放就会平滑细节并重采样 Alpha。强度为零时跳过整个滤镜。
 
-### 2.3 跟踪黄圈像素的三条计算路径
+### 2.2 跟踪黄圈像素的三条计算路径
 
 **跟踪黄圈里的像素**
 从图像左上角起算，屋檐上的黄圈位于 **(127, 30)**。下面依次看哪个象限被选中、哪个扇区贡献最大，以及椭圆为何接近水平。
@@ -254,128 +258,347 @@ source = input
 **过程图怎样生成？**
 CPU 按三个 Shader 的公式离线计算。将 [Back.mat](Back.mat) 引用的 [场景背景](../../../Assets/Texture/wallhaven-9odpg8.jpg) 居中裁成 16:9，缩到 **192 × 108**，在线性 RGB 中滤波，再转回 sRGB 显示。越界时取最近的有效像素。第 1.5 节取其中 96 × 54 像素，用最近邻放大。
 
-| 对照项 | 离线演示设置 |
-| --- | --- |
-| Classic | Kernel Size = 3，关闭半径动画 |
+| 对照项                       | 离线演示设置                                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------------------- |
+| Classic                   | Kernel Size = 3                                                                           |
 | Generalized 与 Anisotropic | Kernel Size = 6，基础半径 3，Sharpness = 11.52，Hardness = 4.8，Zero Crossing = 1.656，Use Zeta 关闭 |
-| Anisotropic | Alpha = 0.92，方向由原图计算 |
-| 混合与迭代 | Intensity = 1。模式对照用一遍，广义模式额外展示第二遍 |
+| Anisotropic               | Alpha = 0.92，方向由原图计算                                                                      |
+| 混合与迭代                     | Intensity = 1。模式对照用一遍，广义模式额外展示第二遍                                                         |
 
-#### 2.3.1 Classic · 哪一块最平坦
+#### 2.3.1 Classic · 一次 Pass 怎样选出最平坦的象限
 
-[Kuwahara.shader](Kuwahara.shader) 的 `SampleQuadrant` 累计 RGB、亮度和亮度平方。变量 `std` 保存亮度方差。只统计亮度能减少计算量，亮度相近的不同色相也容易混到一起。
+在 [KuwaharaRendererFeature.cs](KuwaharaRendererFeature.cs) 的 `KuwaharaPass.Execute` 中，Classic 每次迭代都用 `classic` 材质执行 [Kuwahara.shader](Kuwahara.shader) 的 **Pass 0**。下面跟踪第一遍绘制，关闭 Half Resolution，看相机颜色 `camera` 中的黄圈像素怎样写入临时纹理 `color`。
 
-第 1.2 节的左上四格亮度相同，方差为 0。下面把半径扩大到 3，观察每个像素会选中哪一块。
+```hlsl
+// Pass 0 的片元入口。每个输出像素执行一次 fp，i.texcoord 指向输入纹理的对应位置。
+float4 fp(Varyings i) : SV_Target {
+    // ① 固定半径。_KernelSize = 3，每个象限包含中心像素。
+    float windowSize = 2.0 * _KernelSize + 1;          // 整个窗口宽 7 像素
+    int quadrantSize = int(ceil(windowSize / 2.0));    // 每个象限宽 4 像素
+    int numSamples = quadrantSize * quadrantSize;      // 每个象限采样 16 次
 
-![Classic 从输入到均值对照、象限选择和最终输出](KuwaharaClassicSteps.png)
+    // ② SampleQuadrant 统计一个象限，返回值的 rgb 存均色，a 存亮度方差。
+    // 参数依次为中心 UV、横向起止偏移、纵向起止偏移、样本数。偏移以像素为单位。
+    float4 q1 = SampleQuadrant(i.texcoord, -_KernelSize, 0, -_KernelSize, 0, numSamples); // 左上
+    float4 q2 = SampleQuadrant(i.texcoord, 0, _KernelSize, -_KernelSize, 0, numSamples);  // 右上
+    float4 q3 = SampleQuadrant(i.texcoord, 0, _KernelSize, 0, _KernelSize, numSamples);   // 右下
+    float4 q4 = SampleQuadrant(i.texcoord, -_KernelSize, 0, 0, _KernelSize, numSamples);  // 左下
 
-**沿屋檐看图 02 到图 04**
-图 02 直接平均 7 × 7 的样本，屋檐两侧互相混色。图 03 标出每个像素选中的象限，图 04 用对应的均色填回。屋檐两侧选中的象限往往不同，因此边界保留下来。
+    // ③ 标记所有方差最小的象限。匹配的分量为 1，其余为 0。
+    float minstd = min(q1.a, min(q2.a, min(q3.a, q4.a)));
+    int4 q = float4(q1.a, q2.a, q3.a, q4.a) == minstd;
 
-| 左上 | 右上 | 左下 | 右下 | 并列 |
-| --- | --- | --- | --- | --- |
-| 青绿 | 橙红 | 蓝紫 | 金黄 | 白色 |
+    // ④ q 中每个 1 表示对应象限达到了最小方差。dot(q, 1) 统计这样的象限有几个。
+    float3 rgb;
+    if (dot(q, 1) > 1)  // 至少两个象限并列最小，源码在这里平均全部四个象限的均色
+        rgb = (q1.rgb + q2.rgb + q3.rgb + q4.rgb) / 4.0;
+    else
+        rgb = q1.rgb * q.x + q2.rgb * q.y + q3.rgb * q.z + q4.rgb * q.w;
 
-```text
-对左上、右上、左下、右下四个包含中心的窗口：
-    取 (r + 1)² 个像素
-    亮度 = dot(原始 RGB, (0.299, 0.587, 0.114))
-    记录亮度方差、钳制到 [0,1] 后的 RGB 均值
-若最小方差唯一 → 采用获胜窗口的均色
-若并列 → 平均全部四个窗口的均色
-最后调用 BlendKuwahara
+    // 按强度混合并保留输入 Alpha。这里合并了源码中两处相同的返回操作。
+    return BlendKuwahara(i.texcoord, saturate(float4(rgb, 1.0)));
+}
 ```
 
-**黄圈为什么取右下区域的均色？**
-右下区域的亮度方差最小，图 04 就用该区域 16 个样本的 RGB 均值填回黄圈。
+![Classic 从输入到均值对照、象限选择和最终输出|697](PrincipleFigures/KuwaharaClassicSteps.png)
 
-| 候选区域 | 左上 | 右上 | 左下 | 右下 |
-| --- | ---: | ---: | ---: | ---: |
-| 亮度方差 | 0.012773 | 0.018985 | 0.006740 | **0.005055** |
+**图 01 · 输入图像**
+看黄圈上方的屋檐斜线。对照图 02 和图 04，观察深色屋檐与浅色墙面之间的边界。
 
-**哪些采样重复了？**
-四个 4 × 4 窗口共享中心行和中心列。64 次读取只覆盖 49 个位置，中心被读了四次。
+**图 02 · 同半径的方框均值**
+“同半径”指它和 Classic 都从中心像素向上下左右各取 3 个像素
+“方框均值”就是把这个 7 × 7 方框内的 49 个像素等权平均
+屋檐和墙面的颜色混在一起，斜线变模糊了
 
-**图 03 的白色表示并列**
-本项目在最小方差并列时平均全部四个象限，起伏较大的区域也会参与混色。可以把同色平面的一侧调亮，观察交界处的白色标记。
+**图 03 · 方差最小的象限**
+每个像素的颜色标出哪个象限的亮度方差最小。黄圈对应的位置是金黄色，表示选中了右下象限。白色表示有多个象限并列。
+
+**图 04 · Classic 输出**
+黄圈位置取右下象限的 16 个像素的均色。沿屋檐看，深浅两侧的分界比图 02 更清楚。
+
+
+**① 确定本次绘制的采样范围**
+`SetParameters()` 把 Kernel Size 的值 3 写入 `_KernelSize`，Classic 将它用作采样半径。以黄圈像素为中心，`fp` 沿水平和竖直方向分别取偏移 −3 到 +3 的像素，得到 7 × 7 的采样窗口。
+
+沿穿过黄圈的中心行和中心列划分窗口，四个象限都包含中心像素。以右下象限为例，从中心向右、向下各走 3 格，连同起点，每边都有 4 个像素。四个 4 × 4 象限合计采样 64 次，覆盖 49 个位置，其中中心像素读了四次。
+
+**② 进入 SampleQuadrant，分别计算选区依据和候选颜色**
+以右下象限 `q3` 为例，横纵偏移都从 0 取到 3。下面展开这一次调用，看看同一个样本怎样参与两种统计。
+
+```hlsl
+float4 SampleQuadrant(float2 uv, int x1, int x2, int y1, int y2, float n) {
+    float luminance_sum = 0, luminance_sum2 = 0;
+    float3 col_sum = 0;
+    for (int x = x1; x <= x2; ++x) {
+        for (int y = y1; y <= y2; ++y) {
+            // 用工作纹理的单像素 UV 步长，把偏移换成采样坐标。
+            float3 pixel = SampleSource(uv + float2(x, y) * _KuwaharaTexelSize.xy).rgb;
+            float l = luminance(pixel);  // 用原始 RGB 与 (0.299, 0.587, 0.114) 做点积
+            luminance_sum += l;
+            luminance_sum2 += l * l;
+            col_sum += saturate(pixel);  // 每个通道先限制到 [0, 1]，再累加
+        }
+    }
+
+    float mean = luminance_sum / n;
+    float std = abs(luminance_sum2 / n - mean * mean);  // 亮度方差，计算到这里没有开平方
+    return float4(col_sum / n, std);                    // 把方差暂存在 a 分量，交给 fp 比较
+}
+```
+
+第 1.2 节的灰度样本只要统计一个数。换成彩色输入后，Shader 仍只比较亮度方差，省去了分别计算三个通道方差的开销。两种颜色即使色相差异很大，只要亮度接近，也可能被选进同一块平坦区域。
+
+选区和输出对高亮像素的处理也有区别。超过 1 的通道值会影响亮度方差，但计算均色时最多按 1 累加。因此即使选中了高亮区域，滤波得到的均色也会丢失超出 1 的亮度信息。
+
+**③ 回到 fp，比较四个象限的亮度方差**
+按源码调用顺序排列，黄圈像素的四个候选值如下。
+
+| 返回值 | 区域 | 亮度方差（`.a`） | 选中标记 | 图 03 图例色（PNG 的 8 位 RGB） |
+| --- | --- | ---: | --- | --- |
+| `q1` | 左上 | 0.012773 | `q.x = 0` | 青绿 (30, 127, 128) |
+| `q2` | 右上 | 0.018985 | `q.y = 0` | 橙红 (220, 113, 65) |
+| **`q3`** | **右下** | **0.005055** | **`q.z = 1`** | **金黄 (227, 181, 71)** |
+| `q4` | 左下 | 0.006740 | `q.w = 0` | 蓝紫 (90, 108, 190) |
+
+黄圈处只有 `q3.a` 等于最小方差 `minstd`，因此图 03 标成金黄。沿屋檐看，边界两侧的像素往往选中不同的象限。
+
+**④ 处理并列，再把结果写入 color**
+例如四个方差依次为 0.01、0.01、0.03、0.04，前两个都等于最小值 0.01，于是标记 `q = (1, 1, 0, 0)`。标记之和为 2，满足 `dot(q, 1) > 1`。图 03 用灰白色 (240, 240, 240) 标出并列，图 04 按源码取**全部四个象限**的均色再平均，后两个象限也参与混色。
+
+黄圈只有一个象限入选，`fp` 把右下象限的均色 `q3.rgb` 装入 `filtered`，调用 [KuwaharaBlit.hlsl](KuwaharaBlit.hlsl) 中的 `BlendKuwahara(float2 uv, float4 filtered)`。它再读一次中心像素，按 `_Intensity` 混合输入与滤波颜色，并沿用输入的 Alpha。
+
 
 #### 2.3.2 Generalized · 同一个样本怎样影响八个方向
 
-从 [GeneralizedKuwahara.shader](GeneralizedKuwahara.shader) 的 `fp` 进入 [KuwaharaSectorFilter.hlsl](KuwaharaSectorFilter.hlsl)。`AxisWeights` 分配方向权重，`AddSample` 累计颜色与平方，`FilterSectors` 根据方差混合各扇区的均色。复现下图时关闭 Sparse Sampling。
+[KuwaharaRendererFeature.cs](KuwaharaRendererFeature.cs) 的 `KuwaharaPass.Execute` 每迭代一遍就绘制一次 [GeneralizedKuwahara.shader](GeneralizedKuwahara.shader) 的 **Pass 0**
+关闭 Half Resolution 时，第一遍从 `camera` 读、向 `color` 写，第二遍从 `color` 读、写回 `camera`
+下面关闭 Sparse Sampling 和 Symmetric Weights，跟踪第一遍中屋檐黄圈处的像素 (127, 30)
 
-![广义滤波输入、最强扇区的归一化占比、一次和两次迭代](KuwaharaSectors.png)
+```hlsl
+// Pass 0 的片元入口。Kernel Size = 6，整数右移一位得到半径 3。
+float4 fp(Varyings i) : SV_Target {
+    int radius = max(1, _KernelSize >> 1);
+    float invRadius = rcp(float(radius));
+    float2x2 scale = float2x2(invRadius, 0, 0, invRadius);
+    // 传入中心 UV、横纵搜索半径，以及把像素偏移换成扇区坐标的矩阵。
+    return FilterSectors(i.texcoord, int2(radius, radius), scale);
+}
 
-**先看图 02 的亮暗，再比较图 03 和图 04**
-图 02 用 `max(h) / sum(h)` 显示贡献最大的扇区所占的比例。越亮，颜色越受单个方向支配。第二遍根据第一遍的色块重新计算方差，招牌细字逐渐消失，花叶继续合并。
+// 两个优化开关关闭时的路径。stats 为每个扇区保存颜色、权重和颜色平方的加权统计量。
+float4 FilterSectors(float2 uv, int2 bounds, float2x2 transform) {
+    float sine = sin(_ZeroCrossing);
+    float eta = (_Zeta + cos(_ZeroCrossing)) / (sine * sine);
+    SectorMoments stats = (SectorMoments)0;
 
-```text
-每个像素先准备 8 组累加器
-对基础半径内整个方形窗口的每个样本：
-    用相对位置求四个正交权重，再旋转 45° 求四个斜向权重
-    将八份权重归一化，乘上随距中心距离衰减的权重
-    分扇区累计 RGB、RGB 的平方、样本权重和
+    // ① 遍历整个方窗。offset 用来读颜色，p 用来分配方向权重。
+    int firstRow = -bounds.y;
+    const int strideX = 1;
+    for (int y = firstRow; y <= bounds.y; ++y) {
+        int firstColumn = -bounds.x;
+        for (int x = firstColumn; x <= bounds.x; x += strideX) {
+            int2 offset = int2(x, y);
+            float2 p = mul(transform, float2(offset));
+            AddSample(stats, uv, offset, p, eta);  // ② 将这个样本计入八个扇区
+        }
+    }
 
-对每个扇区：
-    求加权均色和各通道的方差
-    把三个方差相加，按 Hardness 与 Sharpness 得到可信度 h
-按 h 加权混合八个均色，若总权重为零则返回原像素
+    // ③ 每个扇区各算一次均色和方差，再按权重 h 混色。
+    float4 result = 0;
+    for (int k = 0; k < 8; ++k) {
+        float4 m = stats.color[k];     // rgb 是加权颜色和，w 是样本权重和
+        float3 mean = m.rgb / m.w;
+        float3 variance = abs(stats.square[k] / m.w - mean * mean);
+        float sigma2 = variance.r + variance.g + variance.b;
+        float h = 1.0 / (1.0 + pow(abs(_Hardness * 1000.0 * sigma2), 0.5 * _Q));
+        result += float4(mean * h, h);
+    }
+    if (result.w <= 0) return SampleSource(uv);  // 总权重为零时保留输入
+    return BlendKuwahara(uv, saturate(result / result.w));  // ④ 按强度写出本遍结果
+}
 ```
 
-**黄圈的颜色主要来自哪个扇区？**
-中心样本平均分给八个方向。加入周围的样本后，扇区 0 内的颜色最均匀，最终贡献了约四分之三的颜色。
+![01 输入图像、02 最强扇区的贡献占比、03 Generalized · 第一次、04 Generalized · 第二次|672](PrincipleFigures/KuwaharaSectors.png)
+
+**① 图 01 · 输入图像**
+以黄圈为中心，`FilterSectors` 在横纵两个方向都遍历 −3 到 +3，共覆盖 49 个位置。即使在方窗四角，Shader 也会调用 `AddSample`。这里的 `scale` 只把偏移除以半径，取色仍用原来的像素位置。
+
+**② 进入 AddSample，计算一个样本在八个扇区内各占多少权重**
+[KuwaharaSectorFilter.hlsl](KuwaharaSectorFilter.hlsl) 中的 `AddSample` 只读一次这个位置的颜色，再用两次 `AxisWeights` 计算八个方向的权重。第一次计算四个正交方向，第二次把坐标旋转 45°，补上四个斜向。
+
+```hlsl
+void AddSample(inout SectorMoments stats, float2 uv, int2 offset, float2 p, float eta) {
+    float2 delta = offset * _KuwaharaTexelSize.xy;  // 像素偏移换成 UV 偏移
+    float3 c = saturate(SampleSource(uv + delta).rgb);
+    float4 even = AxisWeights(p, _Zeta, eta);  // 扇区 0、2、4、6
+    float2 diagonal = (sqrt(2.0) * 0.5) * float2(p.x - p.y, p.x + p.y);
+    float4 odd = AxisWeights(diagonal, _Zeta, eta);  // 扇区 1、3、5、7
+    float weights[8] = {even.x, odd.x, even.y, odd.y, even.z, odd.z, even.w, odd.w};
+    float sum = even.x + even.y + even.z + even.w + odd.x + odd.y + odd.z + odd.w;
+    // 先归一化八个方向的权重，再让远离中心的样本衰减。
+    float g = exp(-3.125 * dot(diagonal, diagonal)) / max(sum, 1e-8);
+    for (int k = 0; k < 8; ++k) {
+        float w = weights[k] * g;
+        stats.color[k] += float4(c * w, w);
+        stats.square[k] += c * c * w;
+    }
+}
+
+float4 AxisWeights(float2 p, float zeta, float eta) {
+    float2 axis = zeta - eta * p.xy * p.xy;
+    float4 w = max(0.0, axis.xyxy + float4(p.y, -p.x, -p.y, p.x));
+    return w * w;  // 负值截为零，正值平方后参与分配
+}
+```
+
+黄圈中心的偏移为零，八个扇区各分到这个样本的 1/8。周围样本分给哪些扇区，由 `p` 和扇区的重叠范围决定。Zero Crossing 控制扇区权重在哪个角度降到零。这里关闭 Use Zeta，`SetParameters()` 给 Generalized 设置 `_Zeta = 4 / 6`，再由 Zero Crossing 和 `_Zeta` 共同算出控制权重曲线的 `eta`。
+
+**③ 图 02 · 最强扇区的贡献占比**
+49 个位置统计完后，`FilterSectors` 用各扇区内的 RGB 方差之和 `sigma2` 算出混色权重 `h`。图 02 离线显示 `max(h) / sum(h)`，浅金色表示最强扇区占比高，深色表示多个扇区共同影响输出。这个占比只用于读图，Pass 0 直接输出混合后的颜色。
+
+黄圈处，扇区 0 内的颜色最均匀，最终占比达到 **75.04%**。这个比例衡量整个扇区对输出的影响，中心样本的 1/8 则是它分给单个扇区的权重。
 
 | 扇区编号 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 对输出的贡献 | **75.04%** | 9.73% | 0.49% | 6.62% | 5.10% | 1.58% | 0.48% | 0.96% |
 
-**调整扇区的重叠范围**
-样本越靠近某条方向轴，通常对该方向的贡献越大。Zero Crossing 和 Zeta 控制相邻扇区在多大范围内共享样本。
+Hardness 决定权重降到一半时的方差。取 4.8 时，`sigma2` 约为 0.000208 就会得到 `h = 0.5`。增大 Hardness 会降低这个阈值。Sharpness 传给 `_Q`，值越大，阈值两侧的权重差距越明显。
 
-**调整扇区的混合比例**
-增大 Hardness，扇区在更小的方差下就会失去影响。增大 Sharpness，阈值两侧的权重差距会拉大。固定扇区形状，观察图 02 变亮的区域，再看图 03 对应位置的颜色是否突变。
-
-离线示例中，Hardness 为 4.8 时，RGB 方差之和约为 0.000208 的扇区在归一化前权重为 0.5。
+**④ 图 03 · Generalized · 第一次与图 04 · Generalized · 第二次**
+[BlendKuwahara](KuwaharaBlit.hlsl) 按 Intensity 混合本遍输入与滤波色，并保留输入的 Alpha。图 03 的强度为 1，写入 `color` 的就是八个扇区加权后的颜色。第二遍以图 03 为输入，重新统计均色和方差。看图 04 屋檐下的招牌，第一遍残留的细字进一步融进底色。
 
 #### 2.3.3 Anisotropic · 先求方向，再决定从哪里取色
 
-[AnisotropicKuwahara.shader](AnisotropicKuwahara.shader) 先从原图估计方向，再沿切线取色。
+[KuwaharaRendererFeature.cs](KuwaharaRendererFeature.cs) 的 `KuwaharaPass.Execute` 先用 [AnisotropicKuwahara.shader](AnisotropicKuwahara.shader) 的 **Pass 0 → 1 → 2** 从未滤波的 `input` 生成方向纹理，再用 **Pass 3** 读方向和颜色。下面跟踪屋檐上 (127, 30) 这个像素，关闭 Half Resolution，取 Kernel Size = 6、Alpha = 0.92。
 
-![梯度能量、两次高斯平滑、各向异性、切线方向和沿轮廓滤波的输出](KuwaharaDirection.png)
+```csharp
+// Execute 中的绘制顺序。这里省略命令缓冲区的申请和提交。
+RTHandle input = reduced ?? camera;
+if (reduced != null)
+    Blitter.BlitCameraTexture(cmd, camera, reduced, 0f, true);  // 半分辨率时先缩小输入
 
-| Shader Pass | 输入与计算 | 输出 |
-| --- | --- | --- |
-| 0 | 从原图取邻域样本，分别计算水平、垂直 RGB 梯度 Sx、Sy | 结构张量的三个分量：Sx·Sx、Sy·Sy、Sx·Sy |
-| 1 | 对张量沿 X 做高斯模糊，半径 5，σ = 2 | 横向平滑后的张量 |
-| 2 | 沿 Y 做同样的模糊，再分解张量 | 方向纹理 `_TFM`，RGBA 分别保存切向量 x、y，旋转角 φ 和各向异性 A |
-| 3 | 读取原图或上次迭代的颜色，按 `_TFM` 旋转并缩放采样坐标 | 在椭圆内执行八扇区加权的结果 |
+Blitter.BlitCameraTexture(cmd, input, tensor, material, 0);  // 颜色 → 梯度乘积
+Blitter.BlitCameraTexture(cmd, tensor, blur, material, 1);   // 横向平滑
+Blitter.BlitCameraTexture(cmd, blur, tensor, material, 2);   // 纵向平滑后求方向，复用 tensor
+material.SetTexture("_TFM", tensor.rt);                      // 后面每一遍都读这张方向纹理
 
-1. **图 01–03 看边缘怎样被平滑**
-   图 02 的亮线沿水平方向拖开，图 03 再沿竖向平滑，减弱孤立纹理的影响。三张图用 `sqrt(Jxx + Jyy)` 表示亮度，各按第 98 百分位拉伸对比度。Shader 还会平滑交叉项 Jxy，保留横纵变化的相对符号。
-
-2. **图 04、05 看切线是否可靠**
-   图 04 越亮，局部方向越一致。图 05 每隔 6 个像素画一条切线，线越长，方向越明确。
-
-3. **图 06 看笔触是否跟随轮廓**
-   对照图 05，屋檐附近的笔触沿斜线延伸，门框附近的笔触接近竖直。
-
-```text
-Pass 0   camera → tensor     用 3 × 3 Sobel 取 RGB 梯度，记录两个方向的能量与交叉项
-Pass 1   tensor → blur       每像素横向采 11 点，平滑三个分量
-Pass 2   blur → tensor       纵向采 11 点，求出切线、旋转角和方向一致程度 A
-Pass 3   颜色源 + _TFM → 颜色目标
-    依据 A 和 Alpha 算长短轴，求旋转椭圆的外接矩形
-    遍历矩形内的像素，先旋转，再按两个半轴缩放
-    若映射点落在半径 0.5 的圆内，才读取颜色并累计八个扇区
-    用扇区的颜色方差混合结果，再按 Intensity 与这一遍的源颜色混合
+int filterPass = 3;
+RTHandle source = input;
+for (int i = 0; i < settings.passes.value; i++) {
+    RTHandle destination = source == input ? color : input;
+    Blitter.BlitCameraTexture(cmd, source, destination, material, filterPass);
+    source = destination;  // 下一遍用新的颜色，方向仍由最初的 input 决定
+}
+if (source != camera)
+    Blitter.BlitCameraTexture(cmd, source, camera, 0f, reduced != null);
 ```
 
-**怎样读方向纹理？**
-RG 保存单位切向量，B 保存旋转角，A 表示方向一致程度。平坦处 A 接近 0，采样范围接近圆形。方向向量退化时，Shader 使用 (0, 1)，此时应结合 A 判断方向是否可靠。
+![从梯度能量到方向纹理，再到第一次各向异性滤波输出|729](PrincipleFigures/KuwaharaDirection.png)
 
-**黄圈为什么沿水平方向延伸？**
-这里的切线接近水平，A 约为 **0.934**。基础半径为 3、Alpha 为 0.92 时，沿屋檐能采到 **6.00 像素**外的瓦片，垂直屋檐只采到 **1.49 像素**远。
+图 01–03 用 `sqrt(Jxx + Jyy)` 显示梯度能量，每张图各按第 98 百分位拉伸亮度。金色越亮，局部变化越强。沿屋檐看亮带往哪里扩展。图 03–05 分别展示 Pass 2 内的平滑结果、方向一致程度和切线，这三项计算在同一次绘制中完成。
 
-减小 Alpha 会加强拉伸，长半轴最多达到基础半径的两倍。A 回到 0 时，两个半轴都恢复到基础半径。
+**Pass 0 · 图 01 梯度能量**
+`fp` 读取 `input` 中心周围的八个像素，用 3 × 3 Sobel 算出横向和纵向的 RGB 变化量。下面用采样位置的偏移简写 `SampleSource` 调用，横纵偏移都以工作纹理的像素为单位。
+
+```hlsl
+float4 fp(Varyings i) : SV_Target {
+    float2 d = _KuwaharaTexelSize.xy;
+    // L、R 分别代表左、右列，U、D 代表 y 偏移为 −1、+1 的两行。
+    // 例如左上角 LU = SampleSource(i.texcoord + float2(-d.x, -d.y)).rgb。
+    float3 Sx = (LU + 2 * L + LD - RU - 2 * R - RD) / 4.0;
+    float3 Sy = (LU + 2 * U + RU - LD - 2 * D - RD) / 4.0;
+    return float4(dot(Sx, Sx), dot(Sy, Sy), dot(Sx, Sy), 1.0);
+}
+```
+
+`tensor.rgb` 依次保存结构张量的三个分量 `Jxx、Jyy、Jxy`。前两项记录横纵变化有多强，交叉项 `Jxy` 保留两者的相对符号。两条倾斜方向相反的屋檐可以同样亮，后续求方向还要用到这个带符号的交叉项。
+
+**Pass 1 · 图 02 横向平滑后的能量**
+从 `tensor` 沿 X 轴读取 11 个位置，用 `gaussian(float sigma, float pos)` 按距离分配权重。这里的标准差固定为 2 个工作像素，平滑半径固定为 5。图 02 中的亮线横向铺开，写入 `blur` 的三个张量分量都经过了平滑。
+
+```hlsl
+float4 fp(Varyings i) : SV_Target {
+    int kernelRadius = 5;
+    float4 col = 0;
+    float kernelSum = 0;
+    for (int x = -kernelRadius; x <= kernelRadius; ++x) {
+        float4 c = SampleSource(i.texcoord + float2(x, 0) * _KuwaharaTexelSize.xy);
+        float gauss = gaussian(2.0, x);  // sigma 为 2，pos 为横向像素偏移
+        col += c * gauss;
+        kernelSum += gauss;
+    }
+    return col / kernelSum;
+}
+```
+
+**Pass 2 · 图 03 双向平滑后的能量**
+从 `blur` 沿 Y 轴再取 11 个位置，得到平滑后的张量 `g`。屋檐附近的短线和孤立亮点已经连成较宽的亮带。`fp` 直接用 `g` 求方向，复用 `tensor` 存放结果。
+
+```hlsl
+float4 fp(Varyings i) : SV_Target {
+    int kernelRadius = 5;
+    float4 col = 0;
+    float kernelSum = 0;
+    for (int y = -kernelRadius; y <= kernelRadius; ++y) {
+        float4 c = SampleSource(i.texcoord + float2(0, y) * _KuwaharaTexelSize.xy);
+        float gauss = gaussian(2.0, y);
+        col += c * gauss;
+        kernelSum += gauss;
+    }
+    float3 g = col.rgb / kernelSum;  // 图 03 用 g.x 和 g.y 显示能量
+    float delta = length(float2(g.y - g.x, 2.0 * g.z));
+    float lambda1 = 0.5 * (g.y + g.x + delta);
+    float lambda2 = 0.5 * (g.y + g.x - delta);
+    float2 v = float2(lambda1 - g.x, -g.z);
+    float2 t = length(v) > 0.0 ? normalize(v) : float2(0, 1);  // 退化时用竖直切线
+    float phi = -atan2(t.y, t.x);  // 把采样偏移转到切线坐标系，单位为弧度
+    float A = (lambda1 + lambda2 > 0.0) ? (lambda1 - lambda2) / (lambda1 + lambda2) : 0.0;
+    return float4(t, phi, A);  // RG 存切线，B 存旋转角，Alpha 通道存各向异性
+}
+```
+
+**图 04 · 各向异性 A**
+`lambda1` 和 `lambda2` 是张量的两个特征值，分别表示变化最强和最弱方向的能量。两者差得越多，图 04 越亮，采样椭圆越扁。两者相等或总能量为零时，`A = 0`，窗口恢复为圆形。
+
+**图 05 · 切线方向与强度**
+离线图每隔 6 个像素画一条金色短线，朝向取自 `t`，长度随 `A` 增大。看屋檐下沿靠近招牌中央的位置，短线接近水平。这里的 `A ≈ 0.934`。下一遍直接读取 `_TFM` 的 B 和 Alpha 通道，得到旋转角和拉伸程度。
+
+**Pass 3 · 图 06 Anisotropic · 第一次**
+第一遍从 `camera` 读取颜色，从 `_TFM` 读取方向，向 `color` 写入结果。这个 Pass 定义了 `KUWAHARA_ELLIPSE`，让 [FilterSectors](KuwaharaSectorFilter.hlsl) 在取色前先剔除椭圆外的样本。
+
+```hlsl
+float4 fp(Varyings i) : SV_Target {
+    float alpha = _Alpha;  // Volume 的 Alpha 控制拉伸程度
+    float4 t = tex2Dlod(_TFM, float4(i.texcoord, 0, 0));  // t.z 是角度，t.w 是各向异性 A
+    int kernelRadius = max(1, _KernelSize >> 1);
+    float a = kernelRadius * clamp((alpha + t.w) / alpha, 0.1, 2.0);  // 沿切线的半轴
+    float b = kernelRadius * clamp(alpha / (alpha + t.w), 0.1, 2.0);  // 垂直切线的半轴
+
+    float cos_phi = cos(t.z);
+    float sin_phi = sin(t.z);
+    float2x2 R = {cos_phi, -sin_phi, sin_phi, cos_phi};
+    float2x2 S = {0.5 / a, 0, 0, 0.5 / b};
+    float2x2 SR = mul(S, R);  // 先旋转像素偏移，再把椭圆映射到半径 0.5 的圆
+
+    // 旋转后椭圆的横纵搜索半径，截去不足一个像素的部分。
+    int max_x = int(sqrt(a * a * cos_phi * cos_phi + b * b * sin_phi * sin_phi));
+    int max_y = int(sqrt(a * a * sin_phi * sin_phi + b * b * cos_phi * cos_phi));
+    return FilterSectors(i.texcoord, int2(max_x, max_y), SR);
+}
+
+// FilterSectors(float2 uv, int2 bounds, float2x2 transform) 内层循环节选
+int2 offset = int2(x, y);
+float2 p = mul(transform, float2(offset));
+if (dot(p, p) > 0.25) continue;  // 在椭圆外，跳过这次取色
+AddSample(stats, uv, offset, p, eta);
+```
+
+黄圈处的基础半径为 3，Alpha 为 0.92。沿屋檐的半轴 `a` 达到上限 **6.00 像素**，垂直屋檐的半轴 `b` 约为 **1.49 像素**。这两个数描述连续椭圆的边界，实际取色只用落在椭圆内或边界上的整数格点。
+
+`AddSample` 用原始偏移 `offset` 读取屋檐颜色，用变换后的 `p` 分配八个扇区的权重。这样，沿屋檐相距较远的瓦片仍能参与统计，跨过屋檐的墙面样本更容易被剔除。图 06 中，屋顶两侧的笔触顺着斜坡延伸，门框附近则接近竖直。
+
+关闭 Use Zeta 时，Anisotropic 采用 `_Zeta = 2 / 6`，比相同核大小下 Generalized 的 `4 / 6` 小一半。减小 Alpha 会让椭圆进一步拉长，长半轴最多为基础半径的两倍。
+
+每遍结束时，`BlendKuwahara` 按 Intensity 混合本遍源颜色与八个扇区的加权均色。再迭代一遍时，只有 Pass 3 重绘，颜色来自上一遍，椭圆仍沿用第一遍之前求出的方向。
 
 #### 2.3.4 两个优化开关怎样配合
 
@@ -399,7 +622,7 @@ RG 保存单位切向量，B 保存旋转角，A 表示方向一致程度。平�
 **两个开关一起打开时**
 7 × 7 窗口保留 12 对样本和中心点。两遍共读 50 次邻域颜色，每遍混合强度时另读一次源颜色。表中按 Shader 逻辑计数。对称复用参考 [Blender 的对称扇区处理](https://github.com/blender/blender/blob/main/source/blender/compositor/shaders/compositor_kuwahara_anisotropic.glsl#L122-L217)，颜色方差和混合规则沿用本项目实现。
 
-### 2.4 关键细节与容易误判的现象
+### 2.3 关键细节与容易误判的现象
 
 | 现象 | 实现原因 | 如何验证或调整 |
 | --- | --- | --- |
@@ -488,7 +711,7 @@ Classic 在两个分辨率下都更快。两种八扇区算法的快慢顺序会
 
 #### Half Resolution 开关实测
 
-沿用本节独立 Deferred 工程、设备和静态相机，输出固定为 1920 × 1080、RGBA16F。强度为 1，Classic 核大小为 3，关闭动画。两种八扇区模式核大小为 6，两个采样优化都开。
+沿用本节独立 Deferred 工程、设备和静态相机，输出固定为 1920 × 1080、RGBA16F。强度为 1，Classic 核大小为 3。两种八扇区模式核大小为 6，两个采样优化都开。
 
 每组预热 60 帧，采集 180 个有效 GPU 样本，计时包含缩小和放大。表内为 **中位数 / P95**，单位 ms。
 
@@ -625,8 +848,6 @@ Generalized 两遍再次开启半分辨率时中位数为 0.584 ms，切回全�
 | Kernel Size | 1–20，初始 4 | 5 | Classic 为像素半径，另两种取一半向下取整且至少为 1。优先用它控制单次笔触尺度 |
 | Half Resolution | 开关，初始关 | 开 | 三种模式共用。仅滤镜内部宽高减半，和另两个采样开关独立。先固定核大小对照，再按第 2.2 节缩小笔触 |
 | Passes | 1–4，初始 1 | 2 | 控制迭代。笔触大小合适但纹理仍碎时再增加，注意第 2.5 节耗时 |
-| Animate Kernel Size / Min Kernel Size | 关、1–20，初始 1 | 关、1 | Classic 动画下限不能超过当前核大小。开启后每像素会计算两个半径的结果 |
-| Size Animation Speed / Noise Frequency | 0.1–5、0–30，初始 1、10 | 1.38、6 | Classic 动画速度与按画面行号散列的相位扰动。出现横向起伏时先关闭动画对照 |
 | Sparse Sampling | 开关，初始关 | 开 | Generalized 和 Anisotropic 交错取样。小核下样本较少，细节可能跳变 |
 | Symmetric Weights | 开关，初始关 | 开 | 两种八扇区模式对向复用几何权重，可独立于交错采样开启 |
 | Hardness / Sharpness | 1–100、1–18，初始 8、8 | 90.4、18 | 八扇区模式的方差阈值与过渡陡度，见第 2.3.2 节 |
@@ -668,6 +889,4 @@ public static class KuwaharaExample
 | 笔触有方向但招牌糊掉 | 图 05 的切线、Passes、Kernel Size | 先把 Passes 降到 1，再缩小核。若目标包含清晰 UI，检查 UI 是在滤镜前还是滤镜后绘制 |
 | 添加第四种模式 | `KuwaharaMode` 枚举、材质创建与释放、参数绑定、Pass 选择和两套 Renderer 引用 | 在枚举末尾追加值，避免旧 Profile 的数字映射改变。先用强度 0 和 1 验证，再测奇偶迭代、切换模式与资源释放 |
 
-### 3.5 来源与复用范围
 
-算法背景见第一章的作者论文。项目部分以本目录的脚本、Shader、Profile 与场景为准。下载代码在当前目录中缺少可核对的仓库地址、提交版本和许可文件。重新分发前，应从原始下载记录确认代码授权，并单独核对背景贴图的使用范围。

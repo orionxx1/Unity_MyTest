@@ -22,12 +22,6 @@ public sealed class KuwaharaVolume : VolumeComponent, IPostProcessComponent
     [Tooltip("宽高减半后滤波，再双线性放大。核大小按低分辨率像素计，相同设置下笔触会更粗。")]
     public BoolParameter halfResolution = new BoolParameter(false);
 
-    [Header("Classic")]
-    public BoolParameter animateKernelSize = new BoolParameter(false);
-    public ClampedIntParameter minKernelSize = new ClampedIntParameter(1, 1, 20);
-    public ClampedFloatParameter sizeAnimationSpeed = new ClampedFloatParameter(1f, 0.1f, 5f);
-    public ClampedFloatParameter noiseFrequency = new ClampedFloatParameter(10f, 0f, 30f);
-
     [Header("Generalized / Anisotropic")]
     [Tooltip("交错读取中心和同行列奇偶性相同的样本，减少取色。细线和运动边缘可能出现颗粒。")]
     public BoolParameter sparseSampling = new BoolParameter(false);

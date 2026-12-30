@@ -114,10 +114,6 @@ public sealed class KuwaharaRendererFeature : ScriptableRendererFeature
             if (settings.mode.value == KuwaharaMode.Classic)
             {
                 material.SetInt("_KernelSize", size);
-                material.SetInt("_MinKernelSize", Mathf.Min(size, settings.minKernelSize.value));
-                material.SetInt("_AnimateSize", settings.animateKernelSize.value ? 1 : 0);
-                material.SetFloat("_SizeAnimationSpeed", settings.sizeAnimationSpeed.value);
-                material.SetFloat("_NoiseFrequency", settings.noiseFrequency.value);
                 return;
             }
 
